@@ -51,6 +51,7 @@ function Body({ row, projects, onClose, flushRef }: { row: Row; projects: { id: 
   const saved = useRef({ json: JSON.stringify(v), status: row.status });
   const latest = useRef(v);
   const timer = useRef<number | null>(null);
+  const saving = useRef<Promise<void> | null>(null);
 
   const loadHistory = useCallback(() => {
     itemHistory(row.id)
@@ -62,20 +63,31 @@ function Body({ row, projects, onClose, flushRef }: { row: Row; projects: { id: 
   const save = useCallback(async () => {
     if (timer.current != null) window.clearTimeout(timer.current);
     timer.current = null;
-    const d = latest.current;
-    const json = JSON.stringify(d);
-    if (json === saved.current.json) return;
-    setSync("saving");
-    try {
-      const moved = d.status !== saved.current.status;
-      if (kind === "lead" && moved) await leadStage(row.id, d.status);
-      await saveItem({ id: row.id, kind, title: d.title, status: d.status, due: d.due, projectId: d.projectId, priority: d.priority, data: d.data });
-      saved.current = { json, status: d.status };
-      setSync(JSON.stringify(latest.current) === json ? "saved" : "waiting");
-      if (moved) loadHistory();
-    } catch {
-      setSync("failed");
+    // Serialize saves to avoid overlapping writes that can finish out of order
+    if (saving.current) {
+      await saving.current;
     }
+    const run = async () => {
+      const d = latest.current;
+      const json = JSON.stringify(d);
+      if (json === saved.current.json) return;
+      setSync("saving");
+      try {
+        const moved = d.status !== saved.current.status;
+        if (kind === "lead" && moved) await leadStage(row.id, d.status);
+        await saveItem({ id: row.id, kind, title: d.title, status: d.status, due: d.due, projectId: d.projectId, priority: d.priority, data: d.data });
+        saved.current = { json, status: d.status };
+        setSync(JSON.stringify(latest.current) === json ? "saved" : "waiting");
+        if (moved) loadHistory();
+      } catch {
+        setSync("failed");
+      }
+    };
+    const p = run().finally(() => {
+      if (saving.current === p) saving.current = null;
+    });
+    saving.current = p;
+    await p;
   }, [kind, row.id, loadHistory]);
 
   useEffect(() => {

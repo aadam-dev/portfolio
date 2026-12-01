@@ -200,10 +200,15 @@ export function useDesk(serverNotes: DeskNote[], initial: DeskLayout) {
       flushText(uid);
       const n = dropLocal(uid);
       if (!n) return;
-      void idOf(uid, n).then((id) => {
+      void idOf(uid, n).then(async (id) => {
         if (!id) return;
         setGone((g) => [...g, id]);
-        void saveNote({ id, text: n.text, desk: { ...n.desk, archived: true } });
+        try {
+          await saveNote({ id, text: n.text, desk: { ...n.desk, archived: true } });
+        } catch {
+          // Keep behavior consistent with the rest of this module: failures are silent here
+          // because the note has already been removed locally; user can undo to restore.
+        }
         toast("Note archived. It stays under Life, Notes.", {
           label: "Undo",
           run: () => {
