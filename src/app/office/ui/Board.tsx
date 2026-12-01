@@ -1,12 +1,16 @@
 "use client";
 
 import { useMemo, useOptimistic, useState, useTransition } from "react";
-import { CalendarClock, ExternalLink, GitBranch, Mail, MessageCircle, Plus, Search } from "lucide-react";
-import { fillTemplate, KINDS, mailLink, waLink, type Kind } from "@/lib/office/kinds";
-import { moveCard, saveItem, touched } from "../actions";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, closestCorners, useDroppable, useSensor, useSensors, type DragEndEvent, type DragOverEvent } from "@dnd-kit/core";
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, rectSortingStrategy, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { AlertCircle, CalendarClock, Check, Clock3, Copy, ExternalLink, Flag, FolderKanban, GitBranch, Mail, MessageCircle, Plus, Search, Send } from "lucide-react";
+import { AGENCY_NEXT, fillTemplate, KINDS, mailLink, waLink, type Kind } from "@/lib/office/kinds";
+import { agencyTouch, moveCard, saveItem, touched } from "../actions";
 import Editor, { type Row } from "./Editor";
+import Sheet, { useLast } from "./Sheet";
 
-const TONE: Record<string, string> = { good: "#0ca30c", warn: "#fab219", accent: "#3987e5", muted: "rgba(242,238,230,0.35)" };
+const TONE: Record<string, string> = { good: "var(--o-good)", warn: "var(--o-warn)", accent: "var(--o-blue)", muted: "var(--ink-4)" };
 const today = () => new Date().toISOString().slice(0, 10);
 const days = (d: string) => Math.round((new Date(d).getTime() - new Date(today()).getTime()) / 864e5);
 const when = (d: string) => {
@@ -14,10 +18,13 @@ const when = (d: string) => {
   return n === 0 ? "today" : n === 1 ? "tomorrow" : n === -1 ? "yesterday" : n < 0 ? `${-n} days late` : n < 7 ? `in ${n} days` : new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 };
 const s = (v: unknown) => (typeof v === "string" ? v : "");
+const colId = (stage: string) => `col:${stage}`;
 
 type Op = { type: "move"; id: number; status: string; sort: number } | { type: "add"; row: Row };
+/** while a card is in the air: which ids sit in which column, in order */
+type Lanes = Record<string, number[]>;
 
-/** A kanban board for one kind: drag between stages, quick-add, open a card to edit. */
+/** A kanban board for one kind: drag between stages (mouse, touch or keyboard), quick-add, open a card to edit. */
 export default function Board({
   kind,
   rows,
@@ -35,35 +42,77 @@ export default function Board({
 }) {
   const def = KINDS[kind];
   const cols = def.stages.filter((st) => !stages || stages.includes(st.id));
+  const router = useRouter();
+  const path = usePathname();
+  const params = useSearchParams();
   const [, start] = useTransition();
   const [list, apply] = useOptimistic(rows, (cur: Row[], op: Op) =>
     op.type === "move" ? cur.map((r) => (r.id === op.id ? { ...r, status: op.status, sort: op.sort } : r)) : [...cur, op.row],
   );
-  const [open, setOpen] = useState<Row | null>(null);
+  const [picked, setPicked] = useState<Row | null>(null);
   const [q, setQ] = useState("");
   const [drag, setDrag] = useState<number | null>(null);
-  const [over, setOver] = useState<string | null>(null);
+  const [lanes, setLanes] = useState<Lanes | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [msg, setMsg] = useState<Row | null>(null);
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  // a link from the desk or the palette can name a card to open: ?open=12
+  const linked = Number(params.get("open"));
+  const open = picked ?? (linked ? (rows.find((r) => r.id === linked) ?? null) : null);
+  const close = () => {
+    setPicked(null);
+    if (!linked) return;
+    const next = new URLSearchParams(params);
+    next.delete("open");
+    router.replace(next.size ? `${path}?${next}` : path, { scroll: false });
+  };
 
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return list.filter((r) => !needle || `${r.title} ${Object.values(r.data ?? {}).join(" ")}`.toLowerCase().includes(needle));
   }, [list, q]);
+  const byId = useMemo(() => new Map(shown.map((r) => [r.id, r])), [shown]);
   const byStage = (id: string) => shown.filter((r) => r.status === id).sort((a, b) => a.sort - b.sort);
   const projectName = (id: number | null) => projects.find((p) => p.id === id)?.title;
+  const laneOf = (l: Lanes, id: number) => Object.keys(l).find((k) => l[k].includes(id));
+  const idsOf = (stage: string) => lanes?.[stage] ?? byStage(stage).map((r) => r.id);
 
-  const drop = (status: string, beforeId: number | null) => {
-    if (drag == null) return;
-    const colRows = byStage(status).filter((r) => r.id !== drag);
-    const idx = beforeId == null ? colRows.length : colRows.findIndex((r) => r.id === beforeId);
-    const prev = colRows[idx - 1]?.sort ?? null;
-    const next = colRows[idx]?.sort ?? null;
-    const sort = prev != null && next != null ? (prev + next) / 2 : prev != null ? prev + 1 : next != null ? next - 1 : 0;
-    const id = drag;
+  const over = (e: DragOverEvent) => {
+    if (!lanes || !e.over) return;
+    const id = Number(e.active.id);
+    const target = String(e.over.id);
+    const from = laneOf(lanes, id);
+    const to = target.startsWith("col:") ? target.slice(4) : laneOf(lanes, Number(target));
+    if (from == null || to == null || from === to) return;
+    // the card crosses into another column: it takes the place of whatever it is over
+    const at = target.startsWith("col:") ? lanes[to].length : lanes[to].indexOf(Number(target));
+    setLanes({ ...lanes, [from]: lanes[from].filter((x) => x !== id), [to]: [...lanes[to].slice(0, at), id, ...lanes[to].slice(at)] });
+  };
+
+  const drop = (e: DragEndEvent) => {
+    const l = lanes;
+    const id = Number(e.active.id);
     setDrag(null);
-    setOver(null);
+    setLanes(null);
+    if (!l || !e.over) return;
+    const status = laneOf(l, id);
+    if (status == null) return;
+    let order = l[status];
+    const target = String(e.over.id);
+    if (!target.startsWith("col:") && Number(target) !== id && order.includes(Number(target))) order = arrayMove(order, order.indexOf(id), order.indexOf(Number(target)));
+    const row = byId.get(id);
+    const was = byStage(row?.status ?? "").map((r) => r.id);
+    if (!row || (row.status === status && was.join() === order.join())) return;
+    const idx = order.indexOf(id);
+    const prev = byId.get(order[idx - 1])?.sort ?? null;
+    const next = byId.get(order[idx + 1])?.sort ?? null;
+    const sort = prev != null && next != null ? (prev + next) / 2 : prev != null ? prev + 1 : next != null ? next - 1 : 0;
     start(async () => {
       apply({ type: "move", id, status, sort });
       await moveCard(id, status, prev, next);
@@ -80,99 +129,134 @@ export default function Board({
     });
   };
 
+  const lifted = drag != null ? byId.get(drag) : undefined;
   return (
     <div>
-      <div className="flex items-center gap-2 mb-3">
-        <label className="flex items-center gap-2 h-10 px-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[13px] w-full max-w-[320px]">
-          <Search className="w-4 h-4 text-[var(--ink-3)]" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${def.plural.toLowerCase()}`} className="flex-1 bg-transparent outline-none placeholder:text-[var(--ink-4)]" />
+      <div className="mb-3 flex items-center gap-3">
+        <label className="flex h-10 w-full max-w-[320px] items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-[13px] transition-colors focus-within:border-[var(--ink-4)]">
+          <Search className="h-4 w-4 text-[var(--ink-3)]" aria-hidden />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${def.plural.toLowerCase()}`} aria-label={`Search ${def.plural.toLowerCase()}`} className="o-bare flex-1 bg-transparent outline-none placeholder:text-[var(--ink-4)]" />
         </label>
-        <span className="text-[12px] text-[var(--ink-3)] tabular-nums">{shown.length}</span>
+        <span className="shrink-0 whitespace-nowrap text-[12px] tabular-nums text-[var(--ink-3)]">
+          {shown.length} {shown.length === 1 ? def.label.toLowerCase() : "shown"}
+        </span>
       </div>
-      <div className="-mx-4 md:mx-0 px-4 md:px-0 overflow-x-auto pb-2 snap-x md:snap-none" data-lenis-prevent>
-        <div className="flex gap-3" style={{ minWidth: cols.length > 1 ? cols.length * (compact ? 220 : 260) : undefined }}>
-          {cols.map((col) => {
-            const cards = byStage(col.id);
-            return (
-              <section
-                key={col.id}
-                aria-label={col.label}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setOver(col.id);
-                }}
-                onDragLeave={() => setOver((o) => (o === col.id ? null : o))}
-                onDrop={() => drop(col.id, null)}
-                className={`snap-start flex-1 min-w-[220px] rounded-2xl border p-2 transition-colors ${over === col.id ? "border-[var(--accent)] bg-[var(--tint)]" : "border-[var(--line)] bg-[var(--surface)]/40"}`}
-              >
-                <h3 className="flex items-center gap-2 px-1.5 pt-1 pb-2 text-[12.5px] font-medium text-[var(--ink-2)]">
-                  <span className="w-2 h-2 rounded-full" style={{ background: TONE[col.tone ?? ""] ?? "rgba(242,238,230,0.5)" }} />
-                  {col.label}
-                  <span className="ml-auto text-[var(--ink-4)] tabular-nums">{cards.length}</span>
-                </h3>
-                <ul className="space-y-2 min-h-[40px]">
-                  {cards.map((r) => (
-                    <li
-                      key={r.id}
-                      draggable={r.id > 0}
-                      onDragStart={() => setDrag(r.id)}
-                      onDragEnd={() => setDrag(null)}
-                      onDragOver={(e) => e.preventDefault()}
-                      onDrop={(e) => {
-                        e.stopPropagation();
-                        drop(col.id, r.id);
-                      }}
-                      className={`group rounded-xl border border-[var(--line)] bg-[var(--surface-2)] hover:border-[var(--line-strong)] transition ${drag === r.id ? "opacity-40" : ""}`}
-                    >
-                      <button type="button" onClick={() => r.id > 0 && setOpen(r)} className="block w-full text-left p-3">
-                        <Card kind={kind} r={r} project={projectName(r.projectId)} />
+      <DndContext
+        id={`office-board-${kind}`}
+        sensors={sensors}
+        collisionDetection={closestCorners}
+        onDragStart={(e) => {
+          setDrag(Number(e.active.id));
+          setLanes(Object.fromEntries(cols.map((c) => [c.id, byStage(c.id).map((r) => r.id)])));
+        }}
+        onDragOver={over}
+        onDragEnd={drop}
+        onDragCancel={() => {
+          setDrag(null);
+          setLanes(null);
+        }}
+      >
+        <div className="-mx-4 snap-x overflow-x-auto px-4 pb-3 md:mx-0 md:snap-none md:px-0" data-lenis-prevent>
+          <div className="flex items-start gap-3" style={{ minWidth: cols.length > 1 ? cols.length * (compact ? 232 : 272) : undefined }}>
+            {cols.map((col) => {
+              const ids = idsOf(col.id);
+              return (
+                <Column key={col.id} id={col.id} label={col.label} tone={TONE[col.tone ?? ""] ?? "var(--ink-3)"} count={ids.length} ids={ids} dragging={drag != null} single={cols.length === 1}>
+                  {ids.map((id) => {
+                    const r = byId.get(id);
+                    if (!r) return null;
+                    return (
+                      <SortableCard key={id} id={id} locked={id < 0}>
+                        <button type="button" onClick={() => id > 0 && setPicked(r)} className="block w-full rounded-[13px] p-3 text-left">
+                          <Card kind={kind} r={r} project={projectName(r.projectId)} />
+                        </button>
+                        {kind === "outreach" && (
+                          <div className="-mt-1 flex gap-1.5 px-3 pb-3">
+                            <button type="button" onClick={() => setMsg(r)} className="pill !h-8 !px-3 !text-[12px]">
+                              <MessageCircle className="h-3.5 w-3.5" /> Message
+                            </button>
+                          </div>
+                        )}
+                        {kind === "agency" && <AgencyActions r={r} />}
+                      </SortableCard>
+                    );
+                  })}
+                  {!ids.length && adding !== col.id && <li className="grid h-[72px] place-items-center rounded-[14px] border border-dashed border-[var(--line-strong)] px-3 text-center text-[12px] text-[var(--ink-4)]">{drag != null ? "Drop here" : `No ${def.plural.toLowerCase()} here yet`}</li>}
+                  <li>
+                    {adding === col.id ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          add(col.id);
+                        }}
+                      >
+                        <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => add(col.id)} onKeyDown={(e) => e.key === "Escape" && (setDraft(""), setAdding(null))} placeholder={`New ${def.label.toLowerCase()}, then Enter`} aria-label={`New ${def.label.toLowerCase()} in ${col.label}`} className="field !h-10 !text-[13.5px]" />
+                      </form>
+                    ) : (
+                      <button type="button" onClick={() => setAdding(col.id)} className="o-press flex h-10 w-full items-center gap-1.5 rounded-xl px-2 text-[12.5px] text-[var(--ink-3)] hover:bg-[var(--tint)] hover:text-[var(--foreground)]">
+                        <Plus className="h-3.5 w-3.5" aria-hidden /> Add {def.label.toLowerCase()}
                       </button>
-                      {kind === "outreach" && (
-                        <div className="flex gap-1.5 px-3 pb-3 -mt-1">
-                          <button type="button" onClick={() => setMsg(r)} className="pill !h-8 !px-3 !text-[12px]">
-                            <MessageCircle className="w-3.5 h-3.5" /> Message
-                          </button>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {def.stages.length > 0 &&
-                  (adding === col.id ? (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        add(col.id);
-                      }}
-                      className="mt-2"
-                    >
-                      <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => add(col.id)} placeholder={`New ${def.label.toLowerCase()}`} className="field !h-10 !text-[13.5px]" />
-                    </form>
-                  ) : (
-                    <button type="button" onClick={() => setAdding(col.id)} className="mt-2 w-full flex items-center gap-1.5 h-10 px-2 rounded-xl text-[12.5px] text-[var(--ink-3)] hover:text-[var(--foreground)] hover:bg-[var(--tint)]">
-                      <Plus className="w-3.5 h-3.5" /> Add
-                    </button>
-                  ))}
-              </section>
-            );
-          })}
+                    )}
+                  </li>
+                </Column>
+              );
+            })}
+          </div>
         </div>
-      </div>
-      {open && <Editor row={open} projects={projects} onClose={() => setOpen(null)} />}
-      {msg && <Composer row={msg} templates={templates} onClose={() => setMsg(null)} />}
+        <DragOverlay dropAnimation={{ duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }}>
+          {lifted ? (
+            <div className="o-card rotate-[1.5deg] p-3" data-overlay="true">
+              <Card kind={kind} r={lifted} project={projectName(lifted.projectId)} />
+            </div>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+      <Editor row={open} projects={projects} onClose={close} />
+      <Composer row={msg} templates={templates} onClose={() => setMsg(null)} />
     </div>
+  );
+}
+
+function Column({ id, label, tone, count, ids, dragging, single, children }: { id: string; label: string; tone: string; count: number; ids: number[]; dragging: boolean; single: boolean; children: React.ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id: colId(id) });
+  return (
+    <section ref={setNodeRef} aria-label={`${label}, ${count}`} data-col={id} className={`flex min-w-[220px] flex-1 snap-start flex-col rounded-[18px] border p-2 transition-colors duration-150 ${isOver && dragging ? "border-[var(--ink-4)] bg-[var(--surface)]" : "border-[var(--line)] bg-[rgba(18,16,13,0.55)]"} ${single ? "max-w-[720px]" : ""}`}>
+      <h3 className="flex h-9 items-center gap-2 px-2 text-[12.5px] font-medium text-[var(--ink-2)]">
+        <span className="h-2 w-2 rounded-full" style={{ background: tone }} />
+        {label}
+        <span className="ml-auto rounded-md bg-[var(--tint)] px-1.5 py-0.5 text-[11.5px] tabular-nums text-[var(--ink-3)]">{count}</span>
+      </h3>
+      <SortableContext items={ids} strategy={single ? rectSortingStrategy : verticalListSortingStrategy}>
+        <ul className={`flex min-h-[40px] flex-col gap-2 ${single ? "md:grid md:grid-cols-2" : ""}`}>{children}</ul>
+      </SortableContext>
+    </section>
+  );
+}
+
+function SortableCard({ id, locked, children }: { id: number; locked: boolean; children: React.ReactNode }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: locked });
+  return (
+    <li
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      aria-roledescription="card"
+      data-card={id}
+      data-ghost={isDragging}
+      className={`o-card touch-manipulation ${locked ? "opacity-60" : ""}`}
+      style={{ transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined, transition: transition ?? undefined }}
+    >
+      {children}
+    </li>
   );
 }
 
 function Card({ kind, r, project }: { kind: Kind; r: Row; project?: string }) {
   const d = r.data ?? {};
-  const late = r.due && days(r.due) < 0;
-  const due = r.due && (
-    <span className={`inline-flex items-center gap-1 text-[11.5px] ${late ? "text-[#f08a8a]" : days(r.due) <= 1 ? "text-[#fab219]" : "text-[var(--ink-3)]"}`}>
-      <CalendarClock className="w-3 h-3" /> {KINDS[kind].due ? `${KINDS[kind].due}: ` : ""}
-      {when(r.due)}
-    </span>
-  );
+  const left = r.due ? days(r.due) : null;
+  const closed = ["done", "won", "lost", "not-now", "admitted", "declined"].includes(r.status);
+  const tone = left == null || closed ? undefined : left < 0 ? "late" : left <= 1 ? "soon" : undefined;
+  const DueIcon = tone === "late" ? AlertCircle : tone === "soon" ? Clock3 : CalendarClock;
   const sub =
     kind === "project"
       ? [s(d.client) !== r.title ? s(d.client) : "", s(d.stack)].filter(Boolean).join(" · ")
@@ -180,41 +264,65 @@ function Card({ kind, r, project }: { kind: Kind; r: Row; project?: string }) {
         ? [s(d.contact), s(d.value) && `GHS ${s(d.value)}`].filter(Boolean).join(" · ")
         : kind === "outreach"
           ? [s(d.sector), s(d.area), s(d.channel)].filter(Boolean).join(" · ")
-          : kind === "book"
-            ? s(d.author)
-            : kind === "grad"
-              ? [s(d.school), s(d.country)].filter(Boolean).join(" · ")
-              : kind === "task"
-                ? project ?? ""
-                : "";
+          : kind === "agency"
+            ? [s(d.person) && `${s(d.person)}${s(d.role) ? `, ${s(d.role)}` : ""}`, s(d.country)].filter(Boolean).join(" · ") || "No decision-maker yet"
+            : kind === "study"
+              ? [s(d.area), s(d.hours) && `${s(d.hours)} h a week`].filter(Boolean).join(" · ")
+              : kind === "book"
+                ? s(d.author)
+                : kind === "grad"
+                  ? [s(d.school), s(d.country)].filter(Boolean).join(" · ")
+                  : kind === "template"
+                    ? [s(d.channel), s(d.subject)].filter(Boolean).join(" · ")
+                    : "";
+  const body = kind === "workout" ? s(d.exercises) : kind === "note" ? s(d.body) : kind === "template" ? s(d.body) : kind === "ship" ? s(d.notes) : "";
   const check = Array.isArray(d.checklist) ? (d.checklist as { done: boolean }[]) : null;
+  const done = check?.filter((c) => c.done).length ?? 0;
+  const site = kind === "project" && s(d.url) ? s(d.url).replace(/^https?:\/\//, "").split("/")[0] : "";
+  const chips = !!(r.due || project || site || s(d.pushed));
   return (
     <>
-      <p className="text-[13.5px] font-medium leading-snug text-[var(--foreground)]">{r.title}</p>
-      {sub && <p className="mt-0.5 text-[12px] text-[var(--ink-3)] truncate">{sub}</p>}
-      {kind === "lead" && s(d.next) && <p className="mt-1 text-[12px] text-[var(--ink-2)]">Next: {s(d.next)}</p>}
-      {kind === "workout" && s(d.exercises) && <p className="mt-1 whitespace-pre-line text-[12px] leading-relaxed text-[var(--ink-2)] line-clamp-4">{s(d.exercises)}</p>}
-      {check && (
-        <div className="mt-2">
-          <div className="h-1.5 rounded-full bg-[rgba(242,238,230,0.06)]">
-            <div className="h-full rounded-full bg-[#3987e5]" style={{ width: `${(check.filter((c) => c.done).length / Math.max(1, check.length)) * 100}%` }} />
+      <p className="flex items-start gap-1.5 text-[13.5px] font-medium leading-snug text-[var(--foreground)]">
+        {r.priority > 0 && <Flag className="mt-[3px] h-3.5 w-3.5 shrink-0 fill-[var(--accent)] text-[var(--accent)]" aria-label="High priority" />}
+        <span className="min-w-0 break-words">{r.title}</span>
+      </p>
+      {sub && <p className="mt-1 truncate text-[12px] text-[var(--ink-3)]">{sub}</p>}
+      {kind === "lead" && s(d.next) && <p className="mt-1.5 text-[12px] leading-snug text-[var(--ink-2)]">Next: {s(d.next)}</p>}
+      {body && body !== r.title && <p className={`mt-1.5 whitespace-pre-line text-[12px] leading-relaxed text-[var(--ink-2)] ${kind === "workout" ? "line-clamp-5" : "line-clamp-3"}`}>{body}</p>}
+      {check && check.length > 0 && (
+        <div className="mt-2.5 flex items-center gap-2">
+          <div className="h-1 flex-1 rounded-full bg-[rgba(242,238,230,0.07)]">
+            <div className="h-full rounded-full" style={{ width: `${(done / check.length) * 100}%`, background: done === check.length ? "var(--o-good)" : "var(--o-blue)" }} />
           </div>
-          <p className="mt-1 text-[11px] text-[var(--ink-3)] tabular-nums">
-            {check.filter((c) => c.done).length}/{check.length} requirements
-          </p>
+          <span className="text-[11px] tabular-nums text-[var(--ink-3)]">
+            {done}/{check.length}
+          </span>
         </div>
       )}
-      {(due || (kind === "project" && (s(d.url) || s(d.repo)))) && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-          {due}
-          {kind === "project" && s(d.url) && (
-            <span className="inline-flex min-w-0 max-w-full items-center gap-1 text-[11.5px] text-[var(--ink-3)]">
-              <ExternalLink className="w-3 h-3 shrink-0" /> <span className="truncate">{s(d.url).replace(/^https?:\/\//, "").split("/")[0]}</span>
+      {chips && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          {r.due && (
+            <span className="o-chip" data-tone={tone} title={KINDS[kind].due}>
+              <DueIcon className="h-3 w-3" aria-hidden />
+              {when(r.due)}
+            </span>
+          )}
+          {project && (
+            <span className="o-chip max-w-full">
+              <FolderKanban className="h-3 w-3 shrink-0" aria-hidden />
+              <span className="truncate">{project}</span>
+            </span>
+          )}
+          {site && (
+            <span className="o-chip max-w-full">
+              <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
+              <span className="truncate">{site}</span>
             </span>
           )}
           {kind === "project" && s(d.pushed) && (
-            <span className="inline-flex items-center gap-1 text-[11.5px] text-[var(--ink-4)]">
-              <GitBranch className="w-3 h-3" /> {new Date(s(d.pushed)).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+            <span className="o-chip" title="Last push">
+              <GitBranch className="h-3 w-3" aria-hidden />
+              {new Date(s(d.pushed)).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
             </span>
           )}
         </div>
@@ -223,8 +331,56 @@ function Card({ kind, r, project }: { kind: Kind; r: Row; project?: string }) {
   );
 }
 
+/** Under an agency card: copy the first line to paste into an email, and log a send to move along the cadence. */
+function AgencyActions({ r }: { r: Row }) {
+  const [pending, start] = useTransition();
+  const [copied, setCopied] = useState(false);
+  const d = r.data ?? {};
+  const line = s(d.firstLine);
+  const step = AGENCY_NEXT[r.status];
+  const ready = !!s(d.person) && !!s(d.email);
+  if (!line && !step) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5 px-3 pb-3 -mt-1">
+      {line && (
+        <button
+          type="button"
+          onClick={async () => {
+            await navigator.clipboard.writeText(line).catch(() => {});
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          }}
+          className="pill !h-8 !px-3 !text-[12px]"
+        >
+          {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} {copied ? "Copied" : "First line"}
+        </button>
+      )}
+      {step && (
+        <button
+          type="button"
+          disabled={pending || (step.to === "contacted" && !ready)}
+          title={step.to === "contacted" && !ready ? "Add the decision-maker and their email first" : undefined}
+          onClick={() => start(async () => void (await agencyTouch(r.id)))}
+          className="pill !h-8 !px-3 !text-[12px] disabled:opacity-40"
+        >
+          <Send className="w-3.5 h-3.5" /> {pending ? "Logging…" : step.button}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** Pick a template, see the filled message, open WhatsApp or email, and log the touch. */
-function Composer({ row, templates, onClose }: { row: Row; templates: Row[]; onClose: () => void }) {
+function Composer({ row, templates, onClose }: { row: Row | null; templates: Row[]; onClose: () => void }) {
+  const shown = useLast(row);
+  return (
+    <Sheet open={!!row} onClose={onClose} label={shown ? `Message ${shown.title}` : "Message"} width={560}>
+      {shown && <ComposerBody key={shown.id} row={shown} templates={templates} onClose={onClose} />}
+    </Sheet>
+  );
+}
+
+function ComposerBody({ row, templates, onClose }: { row: Row; templates: Row[]; onClose: () => void }) {
   const d = row.data ?? {};
   const [t, setT] = useState(templates[0]?.id ?? 0);
   const tpl = templates.find((x) => x.id === t);
@@ -243,8 +399,7 @@ function Composer({ row, templates, onClose }: { row: Row; templates: Row[]; onC
   };
   const log = (channel: string) => start(async () => void (await touched(row.id, channel)));
   return (
-    <div className="fixed inset-0 z-50 grid place-items-end md:place-items-center bg-black/60 p-0 md:p-6" onClick={onClose}>
-      <div role="dialog" aria-label={`Message ${row.title}`} className="card w-full md:max-w-[560px] rounded-b-none md:rounded-2xl p-5 max-h-[90svh] overflow-y-auto" onClick={(e) => e.stopPropagation()} data-lenis-prevent>
+    <div className="overflow-y-auto p-5 md:p-6" data-lenis-prevent>
         <p className="text-[12.5px] text-[var(--ink-3)]">Message</p>
         <p className="text-[18px] font-semibold">{row.title}</p>
         <div className="mt-3 flex flex-wrap gap-1.5">
@@ -271,8 +426,7 @@ function Composer({ row, templates, onClose }: { row: Row; templates: Row[]; onC
           </button>
         </div>
         {!phone && !email && <p className="mt-3 text-[12.5px] text-[var(--ink-3)]">Add a phone number or an email to this business to send from here.</p>}
-        <p className="mt-3 text-[12px] text-[var(--ink-4)]">Sending logs a touch, moves “To contact” to “Contacted” and sets a follow-up in 3 days.</p>
-      </div>
+        <p className="mt-3 text-[12px] text-[var(--ink-3)]">Sending logs a touch, moves “To contact” to “Contacted” and sets a follow-up in 3 days.</p>
     </div>
   );
 }

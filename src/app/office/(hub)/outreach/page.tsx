@@ -3,33 +3,53 @@ import Board from "../../ui/Board";
 import ImportCsv from "../../ui/ImportCsv";
 import Tabs from "../../ui/Tabs";
 import { load } from "../../ui/load";
+import { Hint, NoDb, Page, PageHead } from "../../ui/parts";
 
 export const dynamic = "force-dynamic";
 
+const AGENCY_HINT =
+  "Paste the agency pipeline's leads.csv as it is, or pick the file. It needs the header row. Company becomes the card; first and last name become the decision-maker; the status column places each card. Agencies already on the board are skipped.";
+
 export default async function Outreach({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab = "tracker" } = await searchParams;
-  const d = await load(["outreach", "template"]);
-  if (!d) return <p>The database is not connected yet.</p>;
+  const d = await load(["outreach", "agency", "template"]);
+  if (!d) return <NoDb />;
   const rows = d.of("outreach");
-  const due = rows.filter((r) => r.due && r.due <= new Date().toISOString().slice(0, 10) && !["won", "lost", "not-now"].includes(r.status)).length;
+  const agencies = d.of("agency");
+  const day = new Date().toISOString().slice(0, 10);
+  const due = rows.filter((r) => r.due && r.due <= day && !["won", "lost", "not-now"].includes(r.status)).length;
+  const agencyDue = agencies.filter((r) => r.due && r.due <= day && !["won", "lost", "breakup"].includes(r.status)).length;
+  const ready = agencies.filter((r) => r.status === "validated").length;
   return (
-    <div>
-      <h1 className="text-[26px] md:text-[30px] font-semibold tracking-[-0.02em]">Outreach</h1>
-      <p className="mt-1 mb-4 text-[13.5px] text-[var(--ink-3)]">
-        Businesses to reach, what I could build them, and when to follow up. {due ? `${due} follow-up${due === 1 ? "" : "s"} due.` : ""}
-      </p>
+    <Page>
+      <PageHead title="Outreach">
+        {tab === "agencies"
+          ? `Agencies I build for: one real gap each, then day 3, 7 and 14 follow-ups. ${ready ? `${ready} ready to send.` : ""} ${agencyDue ? `${agencyDue} touch${agencyDue === 1 ? "" : "es"} due.` : ""}`
+          : `Businesses to reach, what I could build them, and when to follow up. ${due ? `${due} follow-up${due === 1 ? "" : "s"} due.` : ""}`}
+      </PageHead>
       <Tabs
         base="/office/outreach"
         on={tab}
         tabs={[
-          ["tracker", `Tracker · ${rows.length}`],
+          ["tracker", `Local · ${rows.length}`],
+          ["agencies", `Agencies · ${agencies.length}`],
           ["templates", `Messages · ${d.of("template").length}`],
         ]}
       />
       {tab === "templates" ? (
         <>
-          <p className="mb-3 text-[13px] text-[var(--ink-3)]">Templates fill in {"{name}"}, {"{business}"} and {"{pitch}"} from each business.</p>
+          <Hint>Templates fill in {"{name}"}, {"{business}"} and {"{pitch}"} from each business.</Hint>
           <Board kind="template" rows={d.of("template")} />
+        </>
+      ) : tab === "agencies" ? (
+        <>
+          <Hint>
+            No gap, no send. A card can only log its first email once it has a decision-maker and an email. Send cold email from the outreach mailbox, never from the site&apos;s Resend address.
+          </Hint>
+          <div className="mb-4">
+            <ImportCsv kind="agency" noun="agency" hint={AGENCY_HINT} example={"company,website,country,first_name,last_name,role,email,gap_id,first_line,status\nStudio Name,https://studio.com,UK,Jane,Doe,Founder,jane@studio.com,slow-mobile,…,validated"} />
+          </div>
+          <Board kind="agency" rows={agencies} compact />
         </>
       ) : (
         <>
@@ -42,6 +62,6 @@ export default async function Outreach({ searchParams }: { searchParams: Promise
           <Board kind="outreach" rows={rows} templates={d.of("template")} compact />
         </>
       )}
-    </div>
+    </Page>
   );
 }

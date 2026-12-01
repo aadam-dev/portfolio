@@ -1062,3 +1062,352 @@ html.pl-seen .preloader {
   from { opacity: 0; transform: translateY(12px) scale(0.98); }
   to { opacity: 1; transform: none; }
 }
+
+@layer components {
+/* ------------------------------------------------------------------
+   The Office (/office): a private workspace in the site's own warm dark.
+   Everything below is scoped to .office and used nowhere else.
+   ------------------------------------------------------------------ */
+.office {
+  --o-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --o-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --o-good: #3ec46d;
+  --o-warn: #fab219;
+  --o-bad: #f08a8a;
+  --o-blue: #6aa8ee;
+  --o-rail: #0e0c0a;
+  color-scheme: dark;
+  caret-color: var(--accent);
+  scrollbar-color: rgba(242, 238, 230, 0.16) transparent;
+  scrollbar-width: thin;
+}
+html:has(.office) {
+  background-color: #0b0a08;
+  color-scheme: dark;
+}
+.office ::selection {
+  background: rgba(255, 91, 31, 0.34);
+  color: #fff;
+}
+.office :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.office .field:focus-visible,
+.office .o-bare:focus-visible {
+  outline: none;
+}
+.office a,
+.office button {
+  -webkit-tap-highlight-color: transparent;
+}
+.office .o-press {
+  transition: transform 140ms var(--o-ease), background-color 160ms, color 160ms, border-color 160ms, opacity 160ms;
+}
+.office .o-press:active {
+  transform: scale(0.97);
+}
+.office .btn:active,
+.office .pill:active {
+  transform: scale(0.97);
+}
+.office .btn,
+.office .pill {
+  transition: transform 140ms var(--o-ease), background-color 0.2s, color 0.2s, border-color 0.2s, opacity 0.2s;
+}
+.office .o-scroll-none {
+  scrollbar-width: none;
+}
+.office .o-scroll-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* rail: icons with a label that appears beside them */
+.office .o-tip {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  z-index: 60;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--surface-3);
+  border: 1px solid var(--line-strong);
+  color: var(--foreground);
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-4px, -50%);
+  transform-origin: left center;
+  transition: opacity 120ms ease-out, transform 120ms var(--o-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .office .o-tipped:hover > .o-tip {
+    opacity: 1;
+    transform: translate(0, -50%);
+    transition-delay: 250ms;
+  }
+}
+.office .o-tipped:focus-visible > .o-tip {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+@media (min-width: 1800px) {
+  .office .o-tip {
+    display: none;
+  }
+}
+
+/* the desk surface: lamp light, a dot grid and a little grain */
+.office.o-desk,
+.office .o-desk {
+  background-color: #0c0a08;
+  background-image:
+    radial-gradient(1100px 620px at 16% -8%, rgba(255, 150, 80, 0.085), transparent 70%),
+    radial-gradient(900px 700px at 100% 100%, rgba(80, 110, 160, 0.05), transparent 70%);
+}
+.office.o-world,
+.office .o-world {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .96 0 0 0 0 .9 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(circle, rgba(242, 238, 230, 0.085) 1px, transparent 1.5px);
+  background-size: 160px 160px, 20px 20px;
+  background-position: 0 0, 10px 10px;
+}
+.office .o-world[data-pan="true"] {
+  cursor: grabbing;
+}
+
+/* sticky notes: paper tones with dark ink, whatever the theme */
+.office .o-note {
+  --paper: #f3db8a;
+  --paper-ink: #211b12;
+  color: var(--paper-ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--paper) 90%, #6b4a1c) 0, var(--paper) 30px);
+  border-radius: 3px 3px 3px 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 26px -12px rgba(0, 0, 0, 0.65);
+  transition: box-shadow 200ms var(--o-ease);
+  caret-color: var(--paper-ink);
+}
+.office .o-note[data-c="peach"] { --paper: #f5ba8e; }
+.office .o-note[data-c="sage"] { --paper: #b7d6a5; }
+.office .o-note[data-c="sky"] { --paper: #a6cde6; }
+.office .o-note[data-c="rose"] { --paper: #efb1c0; }
+.office .o-note[data-lift="true"] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 2px 4px rgba(0, 0, 0, 0.3), 0 34px 44px -16px rgba(0, 0, 0, 0.75);
+}
+.office .o-note ::selection {
+  background: rgba(33, 27, 18, 0.22);
+  color: inherit;
+}
+.office .o-note :focus-visible {
+  outline-color: var(--paper-ink);
+}
+.office .o-note-tools {
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+}
+.office .o-note:hover .o-note-tools,
+.office .o-note:focus-within .o-note-tools,
+.office .o-note[data-touch="true"] .o-note-tools {
+  opacity: 1;
+}
+.office .o-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(33, 27, 18, 0.28);
+}
+.office .o-swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px rgba(33, 27, 18, 0.75);
+}
+
+/* widgets: quiet panels that sit on the desk */
+.office .o-widget {
+  background: rgba(20, 17, 14, 0.94);
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 22px 40px -26px rgba(0, 0, 0, 0.8);
+  transition: box-shadow 200ms var(--o-ease), border-color 160ms;
+}
+.office .o-widget[data-lift="true"] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 40px 60px -24px rgba(0, 0, 0, 0.9);
+  border-color: var(--ink-4);
+}
+.office .o-widget[data-drop="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow), 0 22px 40px -26px rgba(0, 0, 0, 0.8);
+}
+.office .o-widget-tools {
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+}
+.office .o-widget:hover .o-widget-tools,
+.office .o-widget:focus-within .o-widget-tools {
+  opacity: 1;
+}
+@media (hover: none) {
+  .office .o-widget-tools,
+  .office .o-note-tools {
+    opacity: 1;
+  }
+}
+.office .o-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.office .o-resize::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 8px;
+  height: 8px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  border-radius: 0 0 3px 0;
+  opacity: 0.4;
+}
+.office .o-drag {
+  cursor: grab;
+  touch-action: none;
+}
+.office .o-drag:active {
+  cursor: grabbing;
+}
+
+/* boards */
+.office .o-card {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  transition: border-color 160ms, background-color 160ms, box-shadow 200ms var(--o-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .office .o-card:hover {
+    border-color: var(--line-strong);
+    background: #1c1814;
+  }
+}
+.office .o-card[data-ghost="true"] {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--ink-4);
+}
+.office .o-card[data-ghost="true"] > * {
+  visibility: hidden;
+}
+.office .o-card[data-overlay="true"] {
+  border-color: var(--ink-4);
+  box-shadow: 0 30px 50px -18px rgba(0, 0, 0, 0.85);
+  cursor: grabbing;
+}
+.office .o-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  line-height: 1;
+  white-space: nowrap;
+  background: rgba(242, 238, 230, 0.055);
+  color: var(--ink-2);
+}
+.office .o-chip[data-tone="late"] {
+  background: rgba(208, 59, 59, 0.16);
+  color: var(--o-bad);
+}
+.office .o-chip[data-tone="soon"] {
+  background: rgba(250, 178, 25, 0.13);
+  color: var(--o-warn);
+}
+.office .o-chip[data-tone="good"] {
+  background: rgba(62, 196, 109, 0.13);
+  color: var(--o-good);
+}
+.office .o-kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--tint);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.office .seg {
+  border-radius: 14px;
+  padding: 3px;
+}
+.office .seg-item {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 11px;
+  font-size: 13px;
+}
+.office .card {
+  border-color: var(--line);
+  border-radius: 18px;
+}
+@media (pointer: coarse) {
+  .office .seg-item {
+    height: 40px;
+  }
+}
+.office .o-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 11px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--ink-2);
+  transition: transform 140ms var(--o-ease), background-color 160ms, color 160ms;
+}
+.office .o-tool:hover {
+  background: var(--tint);
+  color: var(--foreground);
+}
+.office .o-tool:active {
+  transform: scale(0.97);
+}
+.office .o-tool[aria-expanded="true"] {
+  background: var(--surface-3);
+  color: var(--foreground);
+}
+@keyframes o-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .office [style*="o-pop"] {
+    animation: none !important;
+  }
+}
+}
+
+/* Office focus resets. Unlayered on purpose: the site-wide :focus-visible rule above is unlayered too. */
+.office [role="dialog"][tabindex="-1"]:focus-visible,
+.office .o-bare:focus-visible,
+.office .field:focus-visible {
+  outline: none;
+}
+.office .o-note:focus-visible,
+.office .o-note :focus-visible {
+  outline-color: #211b12;
+}

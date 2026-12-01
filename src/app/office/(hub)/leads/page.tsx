@@ -1,5 +1,6 @@
 import Board from "../../ui/Board";
 import { load } from "../../ui/load";
+import { NoDb, Page, PageHead } from "../../ui/parts";
 import { KINDS } from "@/lib/office/kinds";
 
 export const dynamic = "force-dynamic";
@@ -9,24 +10,31 @@ const num = (v: unknown) => Number(String(v ?? "").replace(/[^\d.]/g, "")) || 0;
 
 export default async function Leads() {
   const d = await load(["lead"]);
-  if (!d) return <p>The database is not connected yet.</p>;
+  if (!d) return <NoDb />;
   const rows = d.of("lead");
+  const TONE: Record<string, string> = { good: "var(--o-good)", warn: "var(--o-warn)", accent: "var(--o-blue)", muted: "var(--ink-4)" };
   return (
-    <div>
-      <h1 className="text-[26px] md:text-[30px] font-semibold tracking-[-0.02em]">Leads</h1>
-      <p className="mt-1 mb-4 text-[13.5px] text-[var(--ink-3)]">Every website message and brief lands here. Add the ones from WhatsApp, calls and referrals too.</p>
-      <div className="mb-4 flex flex-wrap gap-2">
-        {KINDS.lead.stages.map((s) => {
+    <Page>
+      <PageHead title="Leads">Every website message and brief lands here. Add the ones from WhatsApp, calls and referrals too.</PageHead>
+      <dl className="o-scroll-none -mx-4 mb-5 flex gap-px overflow-x-auto px-4 md:mx-0 md:px-0">
+        {KINDS.lead.stages.map((s, i, all) => {
           const inStage = rows.filter((r) => r.status === s.id);
+          const value = inStage.reduce((a, r) => a + num(r.data.value), 0);
           return (
-            <span key={s.id} className="rounded-xl border border-[var(--line)] px-3 py-2 text-[12.5px]">
-              <span className="text-[var(--ink-3)]">{s.label}</span> <span className="tabular-nums">{inStage.length}</span>
-              {inStage.some((r) => num(r.data.value)) && <span className="ml-1 text-[var(--ink-3)] tabular-nums">· {money(inStage.reduce((a, r) => a + num(r.data.value), 0))}</span>}
-            </span>
+            <div key={s.id} className={`min-w-[124px] flex-1 border-y border-l border-[var(--line)] bg-[var(--surface)] px-4 py-3 ${i === 0 ? "rounded-l-2xl" : ""} ${i === all.length - 1 ? "rounded-r-2xl border-r" : ""}`}>
+              <dt className="flex items-center gap-1.5 whitespace-nowrap text-[12px] text-[var(--ink-3)]">
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: TONE[s.tone ?? ""] ?? "var(--ink-3)" }} />
+                {s.label}
+              </dt>
+              <dd className="mt-1 flex items-baseline gap-2">
+                <span className="text-[20px] font-semibold leading-none tabular-nums">{inStage.length}</span>
+                {value > 0 && <span className="whitespace-nowrap text-[11.5px] tabular-nums text-[var(--ink-3)]">{money(value)}</span>}
+              </dd>
+            </div>
           );
         })}
-      </div>
+      </dl>
       <Board kind="lead" rows={rows} />
-    </div>
+    </Page>
   );
 }
