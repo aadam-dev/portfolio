@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { itemEvents, items, type Item } from "@/db/schema";
+import { cleanNoteDesk } from "./desk";
 import { KINDS, type Kind } from "./kinds";
 import { seedOffice } from "./seed";
 
@@ -21,6 +22,11 @@ export function cleanData(kind: Kind, data: Record<string, unknown>) {
   }
   // keys the app itself keeps (import provenance, links back)
   for (const k of ["pushed", "caseStudy", "messageId", "touches", "doneWeek"]) if (data[k] !== undefined) out[k] = data[k];
+  // where a sticky note sits on the desk: numbers and a colour id, nothing else
+  if (data.desk !== undefined) {
+    const desk = cleanNoteDesk(data.desk);
+    if (desk) out.desk = desk;
+  }
   return out;
 }
 
@@ -91,7 +97,7 @@ export async function today(store: Db) {
   const due = await store
     .select()
     .from(items)
-    .where(and(isNotNull(items.due), lte(items.due, day), inArray(items.kind, ["outreach", "lead", "task", "grad", "project"]), sql`${items.status} not in ('done','won','lost','not-now','admitted','declined','paused')`))
+    .where(and(isNotNull(items.due), lte(items.due, day), inArray(items.kind, ["outreach", "agency", "lead", "task", "grad", "project", "study"]), sql`${items.status} not in ('done','won','lost','not-now','admitted','declined','paused')`))
     .orderBy(asc(items.due))
     .limit(30);
   const doing = await store.select().from(items).where(and(eq(items.kind, "task"), eq(items.status, "doing"))).limit(12);

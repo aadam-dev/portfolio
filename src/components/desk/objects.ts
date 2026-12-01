@@ -1,6 +1,6 @@
 import type { Quad } from "./quad";
 
-/** Wide plate: /public/workspace/wide.webp (1536×864). All boxes and quads are fractions of it. */
+/** Wide plate: /public/workspace/wide.webp (4096×2304). All boxes and quads are fractions of it. */
 export const PLATE = { src: "/workspace/wide.webp", ar: 1536 / 864 };
 
 /** Screens on the desk: tri-screen laptop (left extender, laptop, right extender). TL, TR, BR, BL. */

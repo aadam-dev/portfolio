@@ -65,11 +65,42 @@ export function BarList({ rows, fmt = (k) => k ?? "Unknown", empty = "Nothing ye
 export function Panel({ title, action, children, className = "", id }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string; id?: string }) {
   return (
     <section id={id} className={`card p-5 md:p-6 ${className}`}>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex min-h-6 items-center justify-between gap-3">
         <h2 className="text-[13px] font-medium text-[var(--ink-2)]">{title}</h2>
         {action}
       </div>
       <div className="mt-4">{children}</div>
     </section>
+  );
+}
+
+/** The frame every section sits in: one measure, room for the dock on phones. */
+export function Page({ children, narrow = false }: { children: React.ReactNode; narrow?: boolean }) {
+  return <div className={`mx-auto w-full px-4 pb-32 pt-6 md:px-8 md:pb-14 md:pt-9 ${narrow ? "max-w-[920px]" : "max-w-[1480px]"}`}>{children}</div>;
+}
+
+/** A section's name, one line on what it is for, and its actions. */
+export function PageHead({ title, children, actions }: { title: string; children?: React.ReactNode; actions?: React.ReactNode }) {
+  return (
+    <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 md:mb-6">
+      <div className="min-w-0">
+        <h1 className="text-[28px] font-semibold leading-[1.1] tracking-[-0.025em] md:text-[32px]">{title}</h1>
+        {children && <p className="mt-2 max-w-[68ch] text-[13.5px] leading-relaxed text-[var(--ink-3)]">{children}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </header>
+  );
+}
+
+/** A line under the tabs that says how this board is meant to be used. */
+export function Hint({ children }: { children: React.ReactNode }) {
+  return <p className="mb-4 max-w-[78ch] text-[13px] leading-relaxed text-[var(--ink-3)]">{children}</p>;
+}
+
+export function NoDb() {
+  return (
+    <Page narrow>
+      <PageHead title="Not connected yet">The database is not connected. Settings shows what is missing.</PageHead>
+    </Page>
   );
 }

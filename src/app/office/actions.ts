@@ -3,12 +3,13 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { items, messages } from "@/db/schema";
+import { items, messages, settings } from "@/db/schema";
 import { changeCode, checkCode, COOKIE, cookieOptions, issue, lockState, noteAttempt, officeConfigured, signedIn, SITE_WIDE } from "@/lib/office/auth";
 import { createItem, deleteItem, getEvents, logEvent, moveItem, updateItem } from "@/lib/office/items";
-import { isKind } from "@/lib/office/kinds";
+import { cleanLayout, DESK_KEY, noteTitle, type NoteDesk } from "@/lib/office/desk";
+import { AGENCY_NEXT, isKind, KINDS } from "@/lib/office/kinds";
 import { newGrad } from "@/lib/office/seed";
 import { frame, line, recentChats, saveChat, send } from "@/lib/office/telegram";
 
@@ -116,6 +117,57 @@ export async function itemHistory(id: number) {
   return (await getEvents(store, id)).map((e) => ({ at: e.at.toISOString(), text: e.text }));
 }
 
+/* ------------------------------------------------------------------ the desk */
+
+/** Where the widgets and stickers sit. Called often while arranging, so it does not re-render the page. */
+export async function saveDesk(layout: unknown) {
+  const store = await guard();
+  const value = JSON.stringify(cleanLayout(layout));
+  await store.insert(settings).values({ key: DESK_KEY, value }).onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: sql`now()` } });
+}
+
+/**
+ * A sticky note: its text and where it sits. The first line is the title.
+ * Quiet by default (the desk already shows the change); pass refresh when
+ * the note was made somewhere else and the desk needs to hear about it.
+ */
+export async function saveNote(v: { id?: number; text?: string; desk?: Partial<NoteDesk> }, opts?: { refresh?: boolean }) {
+  const store = await guard();
+  const patch: { title?: string; data: Record<string, unknown> } = { data: {} };
+  if (v.text !== undefined) {
+    const text = String(v.text).slice(0, 8000);
+    patch.title = noteTitle(text);
+    patch.data.body = text;
+  }
+  if (v.id) {
+    const [cur] = await store.select().from(items).where(and(eq(items.id, v.id), eq(items.kind, "note"))).limit(1);
+    if (!cur) return null;
+    if (v.desk) patch.data.desk = { ...((cur.data as { desk?: NoteDesk }).desk ?? {}), ...v.desk };
+    await updateItem(store, v.id, patch);
+    if (opts?.refresh) refresh();
+    return { id: v.id };
+  }
+  if (v.desk) patch.data.desk = v.desk;
+  const row = await createItem(store, "note", { title: patch.title ?? "Note", data: patch.data });
+  if (opts?.refresh) refresh();
+  return { id: row.id };
+}
+
+/** Find items of any kind by their title or anything written on them. */
+export async function searchItems(q: string) {
+  const store = await guard();
+  const needle = q.trim().slice(0, 80);
+  if (needle.length < 2) return [];
+  const like = `%${needle.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const rows = await store
+    .select({ id: items.id, kind: items.kind, title: items.title, status: items.status })
+    .from(items)
+    .where(or(ilike(items.title, like), sql`${items.data}::text ilike ${like}`))
+    .orderBy(sql`(${items.title} ilike ${like}) desc`, desc(items.updatedAt))
+    .limit(12);
+  return rows.filter((r) => isKind(r.kind));
+}
+
 /** An outreach message went out: log it, move "to contact" on, and set the next follow-up. */
 export async function touched(id: number, channel: string, days = 3) {
   const store = await guard();
@@ -153,6 +205,72 @@ export async function importOutreach(csv: string) {
   }
   refresh();
   return { added };
+}
+
+/**
+ * Paste or upload a list into any board. Needs a header row. Columns match a
+ * field by its key or label (case and punctuation ignored), so the agency
+ * pipeline's own leads.csv pastes in as it is. Also understood: title (or
+ * name, company, business), status or stage, due (or target, deadline,
+ * YYYY-MM-DD). Checklist cells split on "|". Rows whose title is already on
+ * the board are skipped, so pasting the same list twice is harmless.
+ */
+export async function importItems(kind: string, csv: string) {
+  const store = await guard();
+  if (!isKind(kind)) throw new Error("Unknown kind");
+  const def = KINDS[kind];
+  const rows = parseCsv(csv).filter((r) => r.some((c) => c.trim()));
+  if (rows.length < 2) return { added: 0, skipped: 0 };
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const head = rows[0].map(norm);
+  const col = (...names: string[]) => head.findIndex((h) => h !== "" && names.filter(Boolean).map(norm).includes(h));
+  const titleAt = col("title", "name", "company", "business", "book");
+  if (titleAt < 0) return { added: 0, skipped: 0, error: "No title column: add a header named title, name or company." };
+  const stageAt = col("status", "stage");
+  const dueAt = col("due", "target", "deadline");
+  const firstAt = col("first_name", "firstname");
+  const lastAt = col("last_name", "lastname");
+  const fieldAt = def.fields.map((f) => ({ f, at: col(f.key, f.label, f.key === "gap" ? "gap_id" : "", f.key === "evidence" ? "gap_evidence" : "") }));
+  const have = new Set((await store.select({ title: items.title }).from(items).where(eq(items.kind, kind))).map((r) => r.title.trim().toLowerCase()));
+  let added = 0;
+  let skipped = 0;
+  for (const r of rows.slice(1, 501)) {
+    const cell = (i: number) => (i >= 0 ? (r[i] ?? "").trim() : "");
+    const title = cell(titleAt);
+    if (!title || have.has(title.toLowerCase())) {
+      if (title) skipped++;
+      continue;
+    }
+    const data: Record<string, unknown> = {};
+    for (const { f, at } of fieldAt) {
+      const v = cell(at);
+      if (!v) continue;
+      data[f.key] = f.type === "checklist" ? v.split("|").map((t) => ({ text: t.trim(), done: false })).filter((c) => c.text) : v;
+    }
+    if (!data.person && (cell(firstAt) || cell(lastAt)) && def.fields.some((f) => f.key === "person")) data.person = [cell(firstAt), cell(lastAt)].filter(Boolean).join(" ");
+    const raw = cell(stageAt).toLowerCase();
+    const stage = def.stages.find((s) => s.id === raw || s.label.toLowerCase() === raw)?.id;
+    const due = /^\d{4}-\d{2}-\d{2}$/.test(cell(dueAt)) ? cell(dueAt) : null;
+    await createItem(store, kind, { title, status: stage, due, data });
+    have.add(title.toLowerCase());
+    added++;
+  }
+  refresh();
+  return { added, skipped };
+}
+
+/** An agency touch went out: move the card one step along the day 0 / 3 / 7 / 14 cadence and set the next due date. */
+export async function agencyTouch(id: number) {
+  const store = await guard();
+  const [it] = await store.select().from(items).where(eq(items.id, id)).limit(1);
+  const step = it && it.kind === "agency" ? AGENCY_NEXT[it.status] : undefined;
+  if (!it || !step) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const due = step.days === null ? null : new Date(Date.now() + step.days * 864e5).toISOString().slice(0, 10);
+  const touches = Number((it.data as { touches?: number }).touches ?? 0) + 1;
+  await updateItem(store, id, { status: step.to, due, data: { touches } });
+  await logEvent(store, id, `${step.log} on ${today}${due ? `, next touch ${due}` : ", nothing more owed"}`);
+  refresh();
 }
 
 function parseCsv(s: string) {

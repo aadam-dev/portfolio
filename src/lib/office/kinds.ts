@@ -3,7 +3,7 @@
  * fields. Shared by the server (validation, seeding) and the client
  * (boards, the editor), so a kind is described once.
  */
-export type Kind = "project" | "task" | "ship" | "lead" | "outreach" | "template" | "book" | "workout" | "grad" | "note";
+export type Kind = "project" | "task" | "ship" | "lead" | "outreach" | "agency" | "template" | "book" | "workout" | "study" | "grad" | "note";
 
 export type Field =
   | { key: string; label: string; type: "text" | "url" | "email" | "tel" | "money" | "textarea"; placeholder?: string }
@@ -110,6 +110,37 @@ export const KINDS: Record<Kind, KindDef> = {
     ],
     due: "Next follow-up",
   },
+  agency: {
+    label: "Agency",
+    plural: "Agencies",
+    stages: [
+      { id: "sourced", label: "Sourced", tone: "muted" },
+      { id: "validated", label: "Ready to send", tone: "accent" },
+      { id: "contacted", label: "Sent", tone: "accent" },
+      { id: "bumped", label: "Day 3 bump" },
+      { id: "proof", label: "Day 7 proof", tone: "warn" },
+      { id: "breakup", label: "Day 14 close", tone: "muted" },
+      { id: "replied", label: "Replied", tone: "good" },
+      { id: "call", label: "Call booked", tone: "good" },
+      { id: "won", label: "Won", tone: "good" },
+      { id: "lost", label: "Lost", tone: "muted" },
+    ],
+    fields: [
+      { key: "website", label: "Website", type: "url", placeholder: "https://" },
+      { key: "country", label: "Country", type: "text" },
+      { key: "agencyType", label: "Agency type", type: "text", placeholder: "Webflow studio, brand agency…" },
+      { key: "person", label: "Decision-maker", type: "text", placeholder: "First and last name" },
+      { key: "role", label: "Role", type: "text", placeholder: "Founder, Creative Director…" },
+      { key: "email", label: "Email", type: "email" },
+      { key: "linkedin", label: "LinkedIn", type: "url" },
+      { key: "gap", label: "The gap I found", type: "text" },
+      { key: "evidence", label: "Gap evidence", type: "textarea" },
+      { key: "firstLine", label: "First line (one true, specific observation)", type: "textarea" },
+      { key: "proofUrl", label: "Proof link", type: "url" },
+      { key: "notes", label: "Notes", type: "textarea" },
+    ],
+    due: "Next touch",
+  },
   template: {
     label: "Template",
     plural: "Templates",
@@ -141,6 +172,24 @@ export const KINDS: Record<Kind, KindDef> = {
       { key: "exercises", label: "Exercises (one per line, e.g. Bench press 4×8)", type: "textarea" },
       { key: "minutes", label: "Minutes", type: "text" },
     ],
+  },
+  study: {
+    label: "Study item",
+    plural: "Study",
+    stages: [
+      { id: "queued", label: "Up next", tone: "muted" },
+      { id: "active", label: "In progress", tone: "accent" },
+      { id: "done", label: "Done", tone: "good" },
+    ],
+    fields: [
+      { key: "area", label: "Area", type: "text", placeholder: "Python, maths, English…" },
+      { key: "goal", label: "What done looks like", type: "text" },
+      { key: "hours", label: "Hours a week", type: "text" },
+      { key: "link", label: "Course or resource", type: "url" },
+      { key: "checklist", label: "Steps", type: "checklist" },
+      { key: "notes", label: "Notes", type: "textarea" },
+    ],
+    due: "Target",
   },
   grad: {
     label: "Programme",
@@ -188,3 +237,16 @@ export function fillTemplate(body: string, it: { title: string; data: Record<str
 
 export const waLink = (phone: string, text: string) => `https://wa.me/${phone.replace(/[^\d]/g, "").replace(/^0/, "233")}?text=${encodeURIComponent(text)}`;
 export const mailLink = (to: string, subject: string, body: string) => `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+/**
+ * The agency follow-up cadence: send on day 0, bump on day 3, send proof on
+ * day 7, close on day 14. Logging a send moves the card one step and sets
+ * when the next touch is due; after the close nothing more is owed.
+ */
+export const AGENCY_NEXT: Record<string, { to: string; days: number | null; button: string; log: string }> = {
+  sourced: { to: "contacted", days: 3, button: "Log first email", log: "First email sent" },
+  validated: { to: "contacted", days: 3, button: "Log first email", log: "First email sent" },
+  contacted: { to: "bumped", days: 4, button: "Log day 3 bump", log: "Day 3 bump sent" },
+  bumped: { to: "proof", days: 7, button: "Log day 7 proof", log: "Day 7 proof sent" },
+  proof: { to: "breakup", days: null, button: "Log day 14 close", log: "Day 14 close sent" },
+};

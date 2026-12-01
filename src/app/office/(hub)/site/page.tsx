@@ -8,7 +8,7 @@ import { eventLabel, flagEmoji, place } from "@/lib/office/visits";
 import { setStatus } from "../../actions";
 import OfficeMap from "../../OfficeMap";
 import VisitsChart from "../../ui/VisitsChart";
-import { BarList, Delta, Panel, Spark } from "../../ui/parts";
+import { BarList, Delta, Page, PageHead, Panel, Spark } from "../../ui/parts";
 
 export const dynamic = "force-dynamic";
 
@@ -264,8 +264,9 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
   );
 
   return (
-    <>
-      <main className="space-y-4 md:space-y-5">
+    <Page>
+      <PageHead title="Site">Who is visiting aadambuilds.dev, where they came from, and what they wrote.</PageHead>
+      <div className="space-y-4 md:space-y-5">
         {note && <p className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-[13px] text-[var(--ink-2)]">{note}</p>}
 
         {/* one filter row above everything it scopes */}
@@ -338,7 +339,7 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
             <div className="lg:col-span-5">{system}</div>
           </div>
         )}
-      </main>
-    </>
+      </div>
+    </Page>
   );
 }

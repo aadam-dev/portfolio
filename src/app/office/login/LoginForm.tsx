@@ -39,12 +39,16 @@ export default function LoginForm() {
         autoFocus
         className="sr-only"
       />
-      <button type="button" onClick={() => input.current?.focus()} className="w-full flex items-center justify-center gap-3 h-14 rounded-2xl border border-[var(--line-strong)] bg-[var(--surface-2)]" aria-hidden tabIndex={-1}>
+      <button type="button" onClick={() => input.current?.focus()} className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-[var(--line-strong)] bg-[var(--tint)]" aria-hidden tabIndex={-1}>
         {Array.from({ length: Math.max(4, code.length) }, (_, i) => (
-          <span key={i} className={`w-3 h-3 rounded-full transition-colors ${i < code.length ? "bg-[var(--foreground)]" : "border border-[var(--ink-4)]"}`} />
+          <span key={i} className={`h-3 w-3 rounded-full transition-[background-color,transform] duration-150 ${i < code.length ? "scale-110 bg-[var(--foreground)]" : "border border-[var(--ink-4)]"}`} />
         ))}
       </button>
-      {state?.error && <p className="mt-3 rounded-lg border border-[#d03b3b]/40 bg-[#d03b3b]/10 px-3 py-2 text-[13px] text-[#f08a8a]">{state.error}</p>}
+      {state?.error && (
+        <p role="alert" className="mt-3 rounded-xl border border-[#d03b3b]/40 bg-[#d03b3b]/10 px-3 py-2 text-[13px] text-[var(--o-bad)]">
+          {state.error}
+        </p>
+      )}
       <div className="mt-4 grid grid-cols-3 gap-2">
         {KEYS.map((k, i) =>
           k === "" ? (
@@ -55,7 +59,7 @@ export default function LoginForm() {
               type="button"
               onClick={() => press(k)}
               aria-label={k === "del" ? "Delete" : k}
-              className="h-14 rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-[20px] font-medium tabular-nums hover:bg-[var(--surface-2)] active:scale-[0.97] transition"
+              className="o-press h-14 rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] text-[20px] font-medium tabular-nums hover:border-[var(--line-strong)] hover:bg-[var(--surface-3)]"
             >
               {k === "del" ? <Delete className="mx-auto w-5 h-5 text-[var(--ink-2)]" /> : k}
             </button>
