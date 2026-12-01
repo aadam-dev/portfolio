@@ -192,7 +192,8 @@ function Tour() {
           onPhone={openPhone}
           screens={{
             left: <CodeScreen />,
-            right: <video src="/desk/screen-primetijara.mp4" poster="/desk/screen-primetijara.webp" muted loop autoPlay playsInline preload="none" className="h-full w-full object-cover object-top" />,
+            // eslint-disable-next-line @next/next/no-img-element
+            right: <img src="/previews/primehub/landing.webp" alt="" decoding="async" className="h-full w-full object-cover object-top" />,
             center: <AadamOS mode="projected" windows={windows} setWindows={setW} />,
           }}
         />
@@ -297,7 +298,7 @@ function ChapterCard({ st, k, on, onAction, night, ui }: { st: Stop; k: number; 
   const Heading = wide ? "h1" : "h2";
   return (
     <div
-      className={`theme-fixed absolute inset-y-0 z-[7] flex w-full max-w-[1280px] px-6 ${wide ? "items-end pb-[12vh]" : "items-center"} ${right ? "justify-end" : "justify-start"} left-1/2 -translate-x-1/2`}
+      className={`theme-fixed absolute inset-y-0 z-[7] flex w-full max-w-[1280px] px-6 ${wide ? "items-end pb-[8.5vh]" : "items-center"} ${right ? "justify-end" : "justify-start"} left-1/2 -translate-x-1/2`}
       style={{ pointerEvents: "none" }}
       aria-hidden={!on}
       inert={!on}
@@ -526,7 +527,7 @@ const CROP_AR = 16 / 10;
 const CROP_SCREENS: Record<keyof typeof SCREENS, string> = {
   left: "/previews/alboyut/inventory.webp",
   center: "/os/wallpaper-bloom.webp",
-  right: "/desk/screen-primetijara.webp",
+  right: "/previews/primehub/landing.webp",
 };
 
 /**
