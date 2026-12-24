@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useInView } from "framer-motion";
 import { useLocale, useTranslations } from "next-intl";
 import Reveal from "@/components/ui/Reveal";
+import Recognition from "@/components/site/Recognition";
 
 const STATS: { value: string; label: string; note?: string }[] = [
   { value: "20+", label: "Systems in production", note: "For 17 businesses, 7 of them full operating systems" },
@@ -93,6 +94,8 @@ export default function Impact() {
             </Reveal>
           ))}
         </div>
+
+        <Recognition />
 
         {/* Fellowships */}
         <div className="mt-20 md:mt-28 grid grid-cols-1 md:grid-cols-12 gap-8">
