@@ -1,17 +1,19 @@
 import { redirect } from "next/navigation";
 import { Lock } from "lucide-react";
 import { signedIn } from "@/lib/office/auth";
+import { look } from "@/lib/office/look";
 import LoginForm from "./LoginForm";
 
 export const dynamic = "force-dynamic";
 
 export default async function Login() {
   if (await signedIn()) redirect("/office");
+  const { mode } = await look();
   return (
-    <main className="office o-desk theme-fixed relative grid min-h-[100dvh] place-items-center overflow-hidden px-4 py-10 text-[var(--foreground)]">
+    <main data-mode={mode} className="office o-desk theme-fixed relative grid min-h-[100dvh] place-items-center overflow-hidden px-4 py-10 text-[var(--foreground)]">
       <div aria-hidden className="o-world pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
       <div className="relative w-full max-w-[380px]">
-        <div className="rounded-[24px] border border-[var(--line-strong)] bg-[rgba(20,17,14,0.94)] p-6 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)] md:p-7">
+        <div className="rounded-[24px] border border-[var(--line-strong)] bg-[var(--surface)] p-6 shadow-[var(--o-shadow-3)] md:p-7">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-[12px] bg-[var(--accent)] text-[16px] font-bold text-[var(--on-accent)]">A</span>
             <div>

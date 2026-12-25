@@ -82,8 +82,8 @@ export default function Stack({ desk, data, headline, calm }: { desk: DeskApi; d
     <Page>
       <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[12.5px] text-[var(--ink-3)]">{data.hello}</p>
-          <h1 className="mt-1 text-[26px] font-semibold leading-[1.12] tracking-[-0.025em] md:text-[30px]">{headline}</h1>
+          <p className="text-[14px] text-[var(--ink-3)]">{data.hello}</p>
+          <h1 className="mt-1 text-[32px] font-normal leading-[1.08] tracking-[-0.035em] md:text-[40px]">{headline}</h1>
         </div>
         <div className="flex items-center gap-1 rounded-2xl border border-[var(--line-strong)] bg-[var(--surface)] p-1">
           <button type="button" onClick={() => desk.addNote("")} className="o-tool !bg-[var(--foreground)] !text-[var(--background)]">

@@ -49,13 +49,14 @@ export async function telegramReady() {
 
 export const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
 
-export type Kind = "visit" | "notable" | "message" | "digest" | "test";
+export type Kind = "visit" | "notable" | "message" | "digest" | "test" | "homes";
 const HEAD: Record<Kind, string> = {
   visit: "👋 New visit",
   notable: "🔔 Notable visit",
   message: "📩 New message",
   digest: "📊 Daily digest",
   test: "🧪 Test",
+  homes: "🏠 Homes",
 };
 
 /**

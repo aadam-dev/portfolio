@@ -240,7 +240,7 @@ function Body({ row, projects, onClose, flushRef }: { row: Row; projects: { id: 
                   onClose();
                 })
               }
-              className="btn !h-10 bg-[#d03b3b] !px-4 !text-[13px] text-white"
+              className="btn o-danger !h-10 !px-4 !text-[13px]"
             >
               <Trash2 className="h-4 w-4" aria-hidden /> {pending ? "Deleting…" : "Delete for good"}
             </button>
@@ -278,7 +278,7 @@ function FieldInput({ f, value, onChange }: { f: Field; value: unknown; onChange
           {list.map((c, i) => (
             <li key={i} className="group flex items-center gap-2.5">
               <button type="button" onClick={() => onChange(list.map((x, j) => (j === i ? { ...x, done: !x.done } : x)))} aria-pressed={c.done} aria-label={c.done ? "Mark not done" : "Mark done"} className={`o-press grid h-5 w-5 shrink-0 place-items-center rounded-md border ${c.done ? "border-[var(--o-good)] bg-[var(--o-good)]" : "border-[var(--ink-4)]"}`}>
-                {c.done && <Check className="h-3.5 w-3.5 text-[#0b0a08]" strokeWidth={3} aria-hidden />}
+                {c.done && <Check className="h-3.5 w-3.5 text-[var(--surface)]" strokeWidth={3} aria-hidden />}
               </button>
               <input value={c.text} onChange={(e) => onChange(list.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} aria-label={`Step ${i + 1}`} className={`o-bare h-9 flex-1 bg-transparent text-[13.5px] outline-none ${c.done ? "text-[var(--ink-3)] line-through" : ""}`} />
               <button type="button" onClick={() => onChange(list.filter((_, j) => j !== i))} aria-label="Remove" className="grid h-8 w-8 place-items-center rounded-lg text-[var(--ink-4)] hover:bg-[var(--tint)] hover:text-[var(--foreground)]">

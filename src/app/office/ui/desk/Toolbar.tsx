@@ -30,7 +30,7 @@ function Menu({ label, icon, children, align = "right" }: { label: string; icon:
       </button>
       {open && (
         <div
-          className={`absolute top-[calc(100%+8px)] z-[5000] rounded-2xl border border-[var(--line-strong)] bg-[var(--surface-2)] p-2 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.85)] ${align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left"}`}
+          className={`absolute top-[calc(100%+8px)] z-[5000] rounded-2xl border border-[var(--line-strong)] bg-[var(--surface-2)] p-2 shadow-[var(--o-shadow-3)] ${align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left"}`}
           style={{ animation: "o-pop 160ms cubic-bezier(0.23,1,0.32,1)" }}
         >
           {children(() => setOpen(false))}
@@ -96,7 +96,7 @@ export function StickerMenu({ add }: { add: (kind: StickerKind) => void }) {
 /** The desk's own controls: a new note, the trays, and two ways to put things back. */
 export default function Toolbar({ layout, onNote, onSticker, onToggle, onTidy, onReset }: { layout: DeskLayout; onNote: () => void; onSticker: (k: StickerKind) => void; onToggle: (id: WidgetId) => void; onTidy: () => void; onReset: () => void }) {
   return (
-    <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-[var(--line-strong)] bg-[rgba(22,19,15,0.9)] p-1 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.8)] backdrop-blur-md">
+    <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-[var(--line-strong)] bg-[var(--o-float)] p-1 shadow-[var(--o-shadow-2)] backdrop-blur-md">
       <button type="button" onClick={onNote} className="o-tool !bg-[var(--foreground)] !text-[var(--background)]">
         <Plus className="h-4 w-4" aria-hidden />
         Note

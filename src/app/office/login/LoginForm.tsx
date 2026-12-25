@@ -45,7 +45,7 @@ export default function LoginForm() {
         ))}
       </button>
       {state?.error && (
-        <p role="alert" className="mt-3 rounded-xl border border-[#d03b3b]/40 bg-[#d03b3b]/10 px-3 py-2 text-[13px] text-[var(--o-bad)]">
+        <p role="alert" className="mt-3 rounded-xl border border-transparent bg-[var(--o-late)] px-3 py-2 text-[13px] text-[var(--o-bad)]">
           {state.error}
         </p>
       )}

@@ -171,7 +171,7 @@ function WidgetFrame({ id, box, desk, data, noteDragging, addNote }: { id: Widge
         <WidgetBody id={id} data={data} addNote={addNote} />
       </div>
       {isOver && into && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center rounded-[17px] bg-[rgba(20,17,14,0.86)]">
+        <div className="pointer-events-none absolute inset-0 grid place-items-center rounded-[17px] bg-[var(--o-float)]">
           <p className="rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--on-accent)]">Drop to make a {into}</p>
         </div>
       )}
@@ -320,10 +320,10 @@ export default function Canvas({ desk, data, headline }: { desk: DeskApi; data: 
         </DndContext>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-[2000] flex items-start justify-between gap-4 bg-gradient-to-b from-[#0c0a08] via-[rgba(12,10,8,0.82)] to-transparent px-6 pb-8 pt-5 lg:px-10">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-[2000] flex items-start justify-between gap-4 bg-gradient-to-b from-[var(--o-desk)] via-[color-mix(in_srgb,var(--o-desk)_82%,transparent)] to-transparent px-6 pb-8 pt-5 lg:px-10">
         <div className="min-w-0">
-          <p className="text-[12.5px] text-[var(--ink-3)]">{data.hello}</p>
-          <h1 className="mt-1 truncate text-[26px] font-semibold leading-tight tracking-[-0.025em] lg:text-[30px]">{headline}</h1>
+          <p className="text-[14px] text-[var(--ink-3)]">{data.hello}</p>
+          <h1 className="mt-1 truncate text-[30px] font-normal leading-tight tracking-[-0.035em] lg:text-[38px]">{headline}</h1>
         </div>
         <Toolbar
           layout={desk.layout}
@@ -337,7 +337,7 @@ export default function Canvas({ desk, data, headline }: { desk: DeskApi; data: 
           onReset={() => desk.arrange(true)}
         />
       </div>
-      {!desk.notes.length && <p className="pointer-events-none absolute bottom-5 left-1/2 z-[1999] -translate-x-1/2 rounded-full border border-[var(--line)] bg-[rgba(22,19,15,0.85)] px-4 py-2 text-[12.5px] text-[var(--ink-3)]">Double-click the desk or press N for a sticky note. Drag the empty desk to look around.</p>}
+      {!desk.notes.length && <p className="pointer-events-none absolute bottom-5 left-1/2 z-[1999] -translate-x-1/2 rounded-full border border-[var(--line)] bg-[var(--o-float)] px-4 py-2 text-[12.5px] text-[var(--ink-3)]">Double-click the desk or press N for a sticky note. Drag the empty desk to look around.</p>}
     </div>
   );
 }

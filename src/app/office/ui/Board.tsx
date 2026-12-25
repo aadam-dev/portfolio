@@ -181,7 +181,7 @@ export default function Board({
                       </SortableCard>
                     );
                   })}
-                  {!ids.length && adding !== col.id && <li className="grid h-[72px] place-items-center rounded-[14px] border border-dashed border-[var(--line-strong)] px-3 text-center text-[12px] text-[var(--ink-4)]">{drag != null ? "Drop here" : `No ${def.plural.toLowerCase()} here yet`}</li>}
+                  {!ids.length && adding !== col.id && <li className="grid h-[72px] place-items-center rounded-[14px] border border-dashed border-[var(--line-strong)] px-3 text-center text-[12px] text-[var(--ink-3)]">{drag != null ? "Drop here" : `No ${def.plural.toLowerCase()} here yet`}</li>}
                   <li>
                     {adding === col.id ? (
                       <form
@@ -220,7 +220,7 @@ export default function Board({
 function Column({ id, label, tone, count, ids, dragging, single, children }: { id: string; label: string; tone: string; count: number; ids: number[]; dragging: boolean; single: boolean; children: React.ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: colId(id) });
   return (
-    <section ref={setNodeRef} aria-label={`${label}, ${count}`} data-col={id} className={`flex min-w-[220px] flex-1 snap-start flex-col rounded-[18px] border p-2 transition-colors duration-150 ${isOver && dragging ? "border-[var(--ink-4)] bg-[var(--surface)]" : "border-[var(--line)] bg-[rgba(18,16,13,0.55)]"} ${single ? "max-w-[720px]" : ""}`}>
+    <section ref={setNodeRef} aria-label={`${label}, ${count}`} data-col={id} className={`flex min-w-[220px] flex-1 snap-start flex-col rounded-[18px] border p-2 transition-colors duration-150 ${isOver && dragging ? "border-[var(--ink-4)] bg-[var(--surface)]" : "border-transparent bg-[var(--o-panel)]"} ${single ? "max-w-[720px]" : ""}`}>
       <h3 className="flex h-9 items-center gap-2 px-2 text-[12.5px] font-medium text-[var(--ink-2)]">
         <span className="h-2 w-2 rounded-full" style={{ background: tone }} />
         {label}
@@ -291,7 +291,7 @@ function Card({ kind, r, project }: { kind: Kind; r: Row; project?: string }) {
       {body && body !== r.title && <p className={`mt-1.5 whitespace-pre-line text-[12px] leading-relaxed text-[var(--ink-2)] ${kind === "workout" ? "line-clamp-5" : "line-clamp-3"}`}>{body}</p>}
       {check && check.length > 0 && (
         <div className="mt-2.5 flex items-center gap-2">
-          <div className="h-1 flex-1 rounded-full bg-[rgba(242,238,230,0.07)]">
+          <div className="h-1 flex-1 rounded-full bg-[var(--o-track)]">
             <div className="h-full rounded-full" style={{ width: `${(done / check.length) * 100}%`, background: done === check.length ? "var(--o-good)" : "var(--o-blue)" }} />
           </div>
           <span className="text-[11px] tabular-nums text-[var(--ink-3)]">

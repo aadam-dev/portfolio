@@ -45,7 +45,7 @@ export function Toaster() {
             animate={{ opacity: 1, transform: "translateY(0px)" }}
             exit={{ opacity: 0, transition: { duration: 0.14 } }}
             transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-            className="pointer-events-auto flex items-center gap-3 rounded-full border border-[var(--line-strong)] bg-[var(--surface-3)] py-2 pl-4 pr-2 text-[13px] text-[var(--foreground)] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.8)]"
+            className="pointer-events-auto flex items-center gap-3 rounded-full border border-[var(--line-strong)] bg-[var(--surface)] py-2 pl-4 pr-2 text-[13px] text-[var(--foreground)] shadow-[var(--o-shadow-3)]"
           >
             <span className="py-1 pr-2">{t.text}</span>
             {t.action && (

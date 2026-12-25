@@ -131,8 +131,8 @@ function Palette() {
 
   return (
     <div className="fixed inset-0 z-[70] flex items-start justify-center px-3 pt-[10dvh] md:pt-[14dvh]">
-      <div aria-hidden className="absolute inset-0 bg-black/60" onClick={command.close} />
-      <div role="dialog" aria-modal="true" aria-label="Search and commands" className="relative flex max-h-[min(560px,76dvh)] w-full max-w-[600px] flex-col overflow-hidden rounded-[20px] border border-[var(--line-strong)] bg-[var(--surface)] shadow-[0_40px_90px_-20px_rgba(0,0,0,0.85)]">
+      <div aria-hidden className="absolute inset-0 bg-[var(--o-scrim)]" onClick={command.close} />
+      <div role="dialog" aria-modal="true" aria-label="Search and commands" className="relative flex max-h-[min(560px,76dvh)] w-full max-w-[600px] flex-col overflow-hidden rounded-[20px] border border-[var(--line-strong)] bg-[var(--surface)] shadow-[var(--o-shadow-3)]">
         <div className="flex items-center gap-3 border-b border-[var(--line)] px-4">
           {mode ? <span className="shrink-0 rounded-lg bg-[var(--accent)] px-2 py-1 text-[12px] font-medium text-[var(--on-accent)]">New {mode}</span> : <Search className="h-4 w-4 shrink-0 text-[var(--ink-3)]" aria-hidden />}
           <input

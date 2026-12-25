@@ -60,7 +60,7 @@ export default function GuestRow({ row }: { row: GuestRowData }) {
             type="button"
             onClick={() => window.confirm("Delete this for good?") && act(() => removeGuest(row.id))}
             aria-label="Delete"
-            className="o-press ml-auto grid h-9 w-9 place-items-center rounded-full border border-[var(--line)] text-[var(--ink-3)] hover:border-[#d03b3b]/50 hover:text-[var(--o-bad)]"
+            className="o-press ml-auto grid h-9 w-9 place-items-center rounded-full border border-[var(--line)] text-[var(--ink-3)] hover:border-[var(--o-bad)] hover:text-[var(--o-bad)]"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>

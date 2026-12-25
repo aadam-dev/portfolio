@@ -71,16 +71,16 @@ function Journey({ items }: { items: { type: string; path: string | null; name: 
     <p className="mt-1.5 flex flex-wrap gap-1">
       {shown.map((e, i) =>
         e.type === "view" ? (
-          <span key={i} className="rounded-md bg-[rgba(242,238,230,0.05)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--ink-2)]">
+          <span key={i} className="rounded-md bg-[var(--o-track)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--ink-2)]">
             {e.path}
           </span>
         ) : (
-          <span key={i} className="rounded-md bg-[#3987e5]/15 px-1.5 py-0.5 text-[11px] text-[#9cc2f2]">
+          <span key={i} className="rounded-md bg-[var(--o-info)] px-1.5 py-0.5 text-[11px] text-[var(--o-blue)]">
             {eventLabel(e.name)}
           </span>
         ),
       )}
-      {items.length > shown.length && <span className="px-1 py-0.5 text-[11px] text-[var(--ink-4)]">+{items.length - shown.length}</span>}
+      {items.length > shown.length && <span className="px-1 py-0.5 text-[11px] text-[var(--ink-3)]">+{items.length - shown.length}</span>}
     </p>
   );
 }
@@ -89,7 +89,7 @@ function Inbox({ d }: { d: Dashboard }) {
   if (d.inbox.length === 0)
     return (
       <div className="py-10 text-center">
-        <InboxIcon className="mx-auto w-6 h-6 text-[var(--ink-4)]" />
+        <InboxIcon className="mx-auto w-6 h-6 text-[var(--ink-3)]" />
         <p className="mt-2 text-[13px] text-[var(--ink-3)]">No messages yet. They also arrive on Telegram.</p>
       </div>
     );
@@ -119,7 +119,7 @@ function Inbox({ d }: { d: Dashboard }) {
                         <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)]" /> New
                       </span>
                     )}
-                    {m.status === "archived" && <span className="text-[11.5px] text-[var(--ink-4)]">Archived</span>}
+                    {m.status === "archived" && <span className="text-[11.5px] text-[var(--ink-3)]">Archived</span>}
                     <span className="ml-auto text-[12px] text-[var(--ink-3)]">{ago(m.at)}</span>
                   </p>
                   <p className="mt-0.5 truncate text-[13px] text-[var(--ink-3)] group-open:hidden">{m.body}</p>
@@ -211,7 +211,7 @@ function VisitRows({ d, rows }: { d: Dashboard; rows: Dashboard["recent"] }) {
                 <span className="text-[12px] text-[var(--ink-3)]">{ago(s.startedAt)}</span>
                 {s.returning && <span className="rounded-full border border-[var(--line)] px-1.5 py-px text-[11px] text-[var(--ink-2)]">Returning</span>}
                 {s.alerted && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#3987e5]/15 px-1.5 py-px text-[11px] text-[#9cc2f2]" title="Sent a notable-visit update to Telegram">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--o-info)] px-1.5 py-px text-[11px] text-[var(--o-blue)]" title="Sent a notable-visit update to Telegram">
                     <Bell className="w-3 h-3" /> Notable
                   </span>
                 )}

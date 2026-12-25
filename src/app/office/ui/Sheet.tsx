@@ -89,7 +89,7 @@ export default function Sheet({ open, onClose, label, children, side = "right", 
       <AnimatePresence>
         {open && (
           <div className={`fixed inset-0 z-[60] flex ${bottom ? "items-end justify-center" : "justify-end"}`}>
-            <motion.div aria-hidden className="absolute inset-0 bg-black/55" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.16 } }} transition={{ duration: 0.2 }} onClick={onClose} />
+            <motion.div aria-hidden className="absolute inset-0 bg-[var(--o-scrim)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.16 } }} transition={{ duration: 0.2 }} onClick={onClose} />
             <motion.div
               ref={panel}
               role="dialog"
@@ -102,7 +102,7 @@ export default function Sheet({ open, onClose, label, children, side = "right", 
               exit={{ transform: off, opacity: calm ? 0 : 1, transition: { duration: 0.18, ease: [0.4, 0, 1, 1] } }}
               transition={{ duration: 0.32, ease: DRAWER }}
               style={bottom ? undefined : { maxWidth: width }}
-              className={`relative flex w-full flex-col overflow-hidden bg-[var(--surface)] shadow-[0_0_80px_rgba(0,0,0,0.6)] outline-none ${
+              className={`relative flex w-full flex-col overflow-hidden bg-[var(--surface)] shadow-[var(--o-shadow-3)] outline-none ${
                 bottom ? "max-h-[92dvh] rounded-t-[22px] border-t border-[var(--line-strong)] pb-[env(safe-area-inset-bottom)] md:max-w-[560px] md:rounded-[22px] md:border md:mb-6" : "h-full border-l border-[var(--line-strong)]"
               }`}
             >

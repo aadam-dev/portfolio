@@ -1071,23 +1071,21 @@ html.pl-seen .preloader {
 .office {
   --o-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --o-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --o-good: #3ec46d;
-  --o-warn: #fab219;
-  --o-bad: #f08a8a;
-  --o-blue: #6aa8ee;
-  --o-rail: #0e0c0a;
-  color-scheme: dark;
   caret-color: var(--accent);
-  scrollbar-color: rgba(242, 238, 230, 0.16) transparent;
+  scrollbar-color: var(--ink-4) transparent;
   scrollbar-width: thin;
 }
 html:has(.office) {
   background-color: #0b0a08;
   color-scheme: dark;
 }
+html:has(.office[data-mode="light"]) {
+  background-color: #f1ede5;
+  color-scheme: light;
+}
 .office ::selection {
   background: rgba(255, 91, 31, 0.34);
-  color: #fff;
+  color: inherit;
 }
 .office :focus-visible {
   outline: 2px solid var(--accent);
@@ -1162,16 +1160,14 @@ html:has(.office) {
 /* the desk surface: lamp light, a dot grid and a little grain */
 .office.o-desk,
 .office .o-desk {
-  background-color: #0c0a08;
-  background-image:
-    radial-gradient(1100px 620px at 16% -8%, rgba(255, 150, 80, 0.085), transparent 70%),
-    radial-gradient(900px 700px at 100% 100%, rgba(80, 110, 160, 0.05), transparent 70%);
+  background-color: var(--o-desk);
+  background-image: var(--o-lamp);
 }
 .office.o-world,
 .office .o-world {
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .96 0 0 0 0 .9 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
-    radial-gradient(circle, rgba(242, 238, 230, 0.085) 1px, transparent 1.5px);
+    radial-gradient(circle, var(--o-grid) 1px, transparent 1.5px);
   background-size: 160px 160px, 20px 20px;
   background-position: 0 0, 10px 10px;
 }
@@ -1186,7 +1182,7 @@ html:has(.office) {
   color: var(--paper-ink);
   background: linear-gradient(180deg, color-mix(in srgb, var(--paper) 90%, #6b4a1c) 0, var(--paper) 30px);
   border-radius: 3px 3px 3px 12px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 26px -12px rgba(0, 0, 0, 0.65);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), var(--o-note-shadow);
   transition: box-shadow 200ms var(--o-ease);
   caret-color: var(--paper-ink);
 }
@@ -1195,7 +1191,7 @@ html:has(.office) {
 .office .o-note[data-c="sky"] { --paper: #a6cde6; }
 .office .o-note[data-c="rose"] { --paper: #efb1c0; }
 .office .o-note[data-lift="true"] {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 2px 4px rgba(0, 0, 0, 0.3), 0 34px 44px -16px rgba(0, 0, 0, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), var(--o-note-lift);
 }
 .office .o-note ::selection {
   background: rgba(33, 27, 18, 0.22);
@@ -1225,19 +1221,19 @@ html:has(.office) {
 
 /* widgets: quiet panels that sit on the desk */
 .office .o-widget {
-  background: rgba(20, 17, 14, 0.94);
-  border: 1px solid var(--line-strong);
+  background: var(--o-widget);
+  border: 1px solid var(--o-edge);
   border-radius: 18px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 22px 40px -26px rgba(0, 0, 0, 0.8);
+  box-shadow: var(--o-shadow-2);
   transition: box-shadow 200ms var(--o-ease), border-color 160ms;
 }
 .office .o-widget[data-lift="true"] {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 40px 60px -24px rgba(0, 0, 0, 0.9);
+  box-shadow: var(--o-shadow-3);
   border-color: var(--ink-4);
 }
 .office .o-widget[data-drop="true"] {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-glow), 0 22px 40px -26px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 0 0 3px var(--accent-glow), var(--o-shadow-2);
 }
 .office .o-widget-tools {
   opacity: 0;
@@ -1284,19 +1280,21 @@ html:has(.office) {
 
 /* boards */
 .office .o-card {
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  background: var(--o-card);
+  border: 1px solid var(--o-edge);
   border-radius: 14px;
+  box-shadow: var(--o-shadow-1);
   transition: border-color 160ms, background-color 160ms, box-shadow 200ms var(--o-ease);
 }
 @media (hover: hover) and (pointer: fine) {
   .office .o-card:hover {
     border-color: var(--line-strong);
-    background: #1c1814;
+    box-shadow: var(--o-shadow-2);
   }
 }
 .office .o-card[data-ghost="true"] {
   background: transparent;
+  box-shadow: none;
   border-style: dashed;
   border-color: var(--ink-4);
 }
@@ -1305,33 +1303,42 @@ html:has(.office) {
 }
 .office .o-card[data-overlay="true"] {
   border-color: var(--ink-4);
-  box-shadow: 0 30px 50px -18px rgba(0, 0, 0, 0.85);
+  box-shadow: var(--o-shadow-3);
   cursor: grabbing;
 }
 .office .o-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: 7px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
   font-size: 11.5px;
   line-height: 1;
   white-space: nowrap;
-  background: rgba(242, 238, 230, 0.055);
+  background: var(--o-track);
   color: var(--ink-2);
+  font-weight: 500;
 }
 .office .o-chip[data-tone="late"] {
-  background: rgba(208, 59, 59, 0.16);
+  background: var(--o-late);
   color: var(--o-bad);
 }
 .office .o-chip[data-tone="soon"] {
-  background: rgba(250, 178, 25, 0.13);
+  background: var(--o-soon);
   color: var(--o-warn);
 }
 .office .o-chip[data-tone="good"] {
-  background: rgba(62, 196, 109, 0.13);
+  background: var(--o-fine);
   color: var(--o-good);
+}
+.office .o-chip[data-tone="accent"] {
+  background: var(--o-info);
+  color: var(--o-blue);
+}
+.office .o-danger {
+  background: var(--o-stop);
+  color: #fff;
 }
 .office .o-kbd {
   display: inline-grid;
@@ -1350,6 +1357,10 @@ html:has(.office) {
   border-radius: 14px;
   padding: 3px;
 }
+.office .seg-item[aria-current="page"] {
+  background: var(--foreground);
+  color: var(--background);
+}
 .office .seg-item {
   height: 34px;
   padding: 0 14px;
@@ -1357,8 +1368,9 @@ html:has(.office) {
   font-size: 13px;
 }
 .office .card {
-  border-color: var(--line);
+  border-color: var(--o-edge);
   border-radius: 18px;
+  box-shadow: var(--o-shadow-1);
 }
 @media (pointer: coarse) {
   .office .seg-item {
@@ -1399,6 +1411,83 @@ html:has(.office) {
     animation: none !important;
   }
 }
+}
+
+/* The Office's two looks. Unlayered on purpose: .theme-fixed, which sets the site's fixed night colours, is unlayered too. */
+.office.theme-fixed {
+  color-scheme: dark;
+  --ink-3: rgba(242, 238, 230, 0.6);
+  --o-good: #3ec46d;
+  --o-warn: #fab219;
+  --o-bad: #f08a8a;
+  --o-blue: #7db4f0;
+  --o-stop: #b8322b;
+  --o-fine: rgba(62, 196, 109, 0.13);
+  --o-soon: rgba(250, 178, 25, 0.13);
+  --o-late: rgba(208, 59, 59, 0.18);
+  --o-info: rgba(57, 135, 229, 0.18);
+  --o-series: #3987e5;
+  --o-series-2: #d95926;
+  --o-panel: #13110e;
+  --o-card: #1b1814;
+  --o-on: #25201a;
+  --o-hover: rgba(242, 238, 230, 0.05);
+  --o-track: rgba(242, 238, 230, 0.07);
+  --o-edge: rgba(242, 238, 230, 0.08);
+  --o-float: rgba(24, 21, 17, 0.94);
+  --o-widget: rgba(20, 17, 14, 0.96);
+  --o-scrim: rgba(0, 0, 0, 0.58);
+  --o-desk: #0c0a08;
+  --o-grid: rgba(242, 238, 230, 0.085);
+  --o-lamp: radial-gradient(1100px 620px at 16% -8%, rgba(255, 150, 80, 0.085), transparent 70%), radial-gradient(900px 700px at 100% 100%, rgba(80, 110, 160, 0.05), transparent 70%);
+  --o-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --o-shadow-2: 0 22px 40px -26px rgba(0, 0, 0, 0.8);
+  --o-shadow-3: 0 34px 70px -24px rgba(0, 0, 0, 0.9);
+  --o-note-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 26px -12px rgba(0, 0, 0, 0.65);
+  --o-note-lift: 0 2px 4px rgba(0, 0, 0, 0.3), 0 34px 44px -16px rgba(0, 0, 0, 0.75);
+}
+.office.theme-fixed[data-mode="light"] {
+  color-scheme: light;
+  --background: #f1ede5;
+  --surface: #fffefb;
+  --surface-2: #f8f5ef;
+  --surface-3: #e9e3d8;
+  --foreground: #191613;
+  --ink-2: rgba(25, 22, 19, 0.84);
+  --ink-3: rgba(25, 22, 19, 0.72);
+  --ink-4: rgba(25, 22, 19, 0.36);
+  --ink-5: rgba(25, 22, 19, 0.14);
+  --line: rgba(25, 22, 19, 0.08);
+  --line-strong: rgba(25, 22, 19, 0.15);
+  --tint: rgba(25, 22, 19, 0.04);
+  --accent-glow: rgba(255, 91, 31, 0.18);
+  --o-good: #17693a;
+  --o-warn: #855300;
+  --o-bad: #ab2a20;
+  --o-blue: #1c5aa6;
+  --o-fine: #dcefdf;
+  --o-soon: #fbebc8;
+  --o-late: #fae0db;
+  --o-info: #dfeafa;
+  --o-series: #2f78d3;
+  --o-series-2: #c94f1e;
+  --o-panel: #e7e1d6;
+  --o-card: #fffefb;
+  --o-on: #fffefb;
+  --o-hover: rgba(25, 22, 19, 0.05);
+  --o-track: rgba(25, 22, 19, 0.07);
+  --o-edge: rgba(25, 22, 19, 0.06);
+  --o-float: rgba(255, 254, 251, 0.95);
+  --o-widget: #fffefb;
+  --o-scrim: rgba(38, 30, 22, 0.4);
+  --o-desk: #ece6da;
+  --o-grid: rgba(25, 22, 19, 0.13);
+  --o-lamp: radial-gradient(1100px 620px at 16% -8%, rgba(255, 246, 226, 0.9), transparent 70%);
+  --o-shadow-1: 0 1px 2px rgba(74, 56, 34, 0.08);
+  --o-shadow-2: 0 1px 2px rgba(74, 56, 34, 0.07), 0 14px 28px -18px rgba(74, 56, 34, 0.32);
+  --o-shadow-3: 0 2px 6px rgba(74, 56, 34, 0.08), 0 32px 60px -24px rgba(74, 56, 34, 0.42);
+  --o-note-shadow: 0 1px 2px rgba(74, 56, 34, 0.16), 0 14px 22px -12px rgba(74, 56, 34, 0.42);
+  --o-note-lift: 0 2px 4px rgba(74, 56, 34, 0.18), 0 30px 40px -16px rgba(74, 56, 34, 0.5);
 }
 
 /* Office focus resets. Unlayered on purpose: the site-wide :focus-visible rule above is unlayered too. */

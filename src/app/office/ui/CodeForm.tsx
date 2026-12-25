@@ -21,8 +21,8 @@ export default function CodeForm({ source }: { source: string }) {
           </label>
         ))}
       </div>
-      {state && "error" in state && state.error && <p className="text-[13px] text-[#f08a8a]">{state.error}</p>}
-      {state && "ok" in state && state.ok && <p className="text-[13px] text-[#7fd67f]">{state.ok}</p>}
+      {state && "error" in state && state.error && <p className="text-[13px] text-[var(--o-bad)]">{state.error}</p>}
+      {state && "ok" in state && state.ok && <p className="text-[13px] text-[var(--o-good)]">{state.ok}</p>}
       <button type="submit" disabled={pending} className="btn btn-solid !h-10 !px-4 !text-[13px]">
         {pending ? "Saving…" : "Change code"}
       </button>

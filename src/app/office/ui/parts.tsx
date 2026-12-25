@@ -1,8 +1,8 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 
 /** Status tokens: fixed, never reused for a series, always with an icon and a label. */
-export const STATUS = { good: "#0ca30c", warning: "#fab219", critical: "#d03b3b" };
-export const ACCENT = "#3987e5";
+export const STATUS = { good: "var(--o-good)", warning: "var(--o-warn)", critical: "var(--o-bad)" };
+export const ACCENT = "var(--o-series)";
 
 /** A 12-ish point trend in the de-emphasis hue, with the current period in the accent. */
 export function Spark({ values, w = 112, h = 32 }: { values: number[]; w?: number; h?: number }) {
@@ -13,15 +13,15 @@ export function Spark({ values, w = 112, h = 32 }: { values: number[]; w?: numbe
   const [lx, ly] = pts[pts.length - 1];
   return (
     <svg width={w} height={h} aria-hidden className="block">
-      <path d={d} fill="none" stroke="rgba(242,238,230,0.28)" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={lx} cy={ly} r={3} fill={ACCENT} stroke="#12100d" strokeWidth={1.5} />
+      <path d={d} fill="none" stroke="var(--ink-4)" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={lx} cy={ly} r={3} fill={ACCENT} stroke="var(--surface)" strokeWidth={1.5} />
     </svg>
   );
 }
 
 /** Change against the previous period: arrow + signed text, coloured by whether up is good. */
 export function Delta({ now, before, period, upIsGood = true, fmt, short }: { now: number; before: number; period: string; upIsGood?: boolean; fmt?: (d: number) => string; short?: string }) {
-  if (!before && !now) return <p className="mt-2 text-[12px] text-[var(--ink-4)]">No data yet</p>;
+  if (!before && !now) return <p className="mt-2 text-[12px] text-[var(--ink-3)]">No data yet</p>;
   if (!before) return <p className="mt-2 text-[12px] text-[var(--ink-3)]">New this period</p>;
   const pct = ((now - before) / before) * 100;
   const flat = Math.abs(pct) < 0.5;
@@ -41,7 +41,7 @@ export function Delta({ now, before, period, upIsGood = true, fmt, short }: { no
 export function BarList({ rows, fmt = (k) => k ?? "Unknown", empty = "Nothing yet" }: { rows: { key: string | null; n: number }[]; fmt?: (k: string | null) => string; empty?: string }) {
   const max = Math.max(1, ...rows.map((r) => r.n));
   const total = rows.reduce((a, r) => a + r.n, 0);
-  if (!rows.length) return <p className="py-6 text-center text-[13px] text-[var(--ink-4)]">{empty}</p>;
+  if (!rows.length) return <p className="py-6 text-center text-[13px] text-[var(--ink-3)]">{empty}</p>;
   return (
     <ul className="space-y-2.5">
       {rows.map((r) => {
@@ -52,7 +52,7 @@ export function BarList({ rows, fmt = (k) => k ?? "Unknown", empty = "Nothing ye
               <span className="truncate text-[var(--foreground)]">{label}</span>
               <span className="tabular-nums text-[var(--ink-2)]">{r.n}</span>
             </div>
-            <div className="mt-1.5 h-[6px] rounded-full bg-[rgba(242,238,230,0.05)]">
+            <div className="mt-1.5 h-[6px] rounded-full bg-[var(--o-track)]">
               <div className="h-full rounded-full transition-[filter] group-hover:brightness-125" style={{ width: `${Math.max(2, (r.n / max) * 100)}%`, background: ACCENT }} />
             </div>
           </li>
@@ -62,7 +62,18 @@ export function BarList({ rows, fmt = (k) => k ?? "Unknown", empty = "Nothing ye
   );
 }
 
-export function Panel({ title, action, children, className = "", id }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string; id?: string }) {
+export function Panel({ title, action, children, className = "", id, flush = false }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string; id?: string; flush?: boolean }) {
+  // flush: the title sits on the page and the content brings its own card
+  if (flush)
+    return (
+      <section id={id} className={`rounded-[22px] bg-[var(--o-panel)] p-2 ${className}`}>
+        <div className="flex h-10 items-center justify-between gap-3 px-3">
+          <h2 className="text-[13px] font-medium text-[var(--ink-2)]">{title}</h2>
+          {action}
+        </div>
+        {children}
+      </section>
+    );
   return (
     <section id={id} className={`card p-5 md:p-6 ${className}`}>
       <div className="flex min-h-6 items-center justify-between gap-3">
@@ -84,8 +95,8 @@ export function PageHead({ title, children, actions }: { title: string; children
   return (
     <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 md:mb-6">
       <div className="min-w-0">
-        <h1 className="text-[28px] font-semibold leading-[1.1] tracking-[-0.025em] md:text-[32px]">{title}</h1>
-        {children && <p className="mt-2 max-w-[68ch] text-[13.5px] leading-relaxed text-[var(--ink-3)]">{children}</p>}
+        <h1 className="text-[32px] font-normal leading-[1.08] tracking-[-0.035em] md:text-[42px]">{title}</h1>
+        {children && <p className="mt-2.5 max-w-[68ch] text-[14px] leading-relaxed text-[var(--ink-3)]">{children}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>

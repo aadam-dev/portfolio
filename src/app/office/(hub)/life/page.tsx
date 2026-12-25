@@ -1,11 +1,12 @@
 import Board from "../../ui/Board";
 import ImportCsv from "../../ui/ImportCsv";
-import Tabs from "../../ui/Tabs";
 import WorkoutStart from "../../ui/WorkoutStart";
 import { load } from "../../ui/load";
 import { Hint, NoDb, Page, PageHead } from "../../ui/parts";
 
 export const dynamic = "force-dynamic";
+
+const HEAD: Record<string, string> = { reading: "Reading", study: "Study", workout: "Workout", grad: "Grad school", notes: "Notes" };
 
 export default async function Life({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab = "reading" } = await searchParams;
@@ -13,18 +14,7 @@ export default async function Life({ searchParams }: { searchParams: Promise<{ t
   if (!d) return <NoDb />;
   return (
     <Page>
-      <PageHead title="Life">Reading, study, training, grad school and loose notes. The parts of the week that are not client work.</PageHead>
-      <Tabs
-        base="/office/life"
-        on={tab}
-        tabs={[
-          ["reading", `Reading · ${d.of("book").length}`],
-          ["study", `Study · ${d.of("study").length}`],
-          ["workout", "Workout"],
-          ["grad", `Grad school · ${d.of("grad").length}`],
-          ["notes", `Notes · ${d.of("note").length}`],
-        ]}
-      />
+      <PageHead title={HEAD[tab] ?? "Reading"} />
       {tab === "workout" ? (
         <>
           <Hint>The week at a glance. Drag a session to another day; open it to change the exercises.</Hint>

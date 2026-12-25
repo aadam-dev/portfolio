@@ -5,8 +5,8 @@ import { CheckCircle2, CircleDashed, Search } from "lucide-react";
 import { findChats, pickChat, type ChatList } from "./actions";
 import { isIgnored, setIgnored } from "@/lib/ignore";
 
-const GOOD = "#0ca30c";
-const WARN = "#fab219";
+const GOOD = "var(--o-good)";
+const WARN = "var(--o-warn)";
 
 /** Where the website updates go, and a way to pick the chat. */
 export default function TelegramPanel({ token, chat, fromEnv }: { token: boolean; chat: string | null; fromEnv: boolean }) {
@@ -38,7 +38,7 @@ export default function TelegramPanel({ token, chat, fromEnv }: { token: boolean
           ["📊", "Daily digest", "08:00"],
         ].map(([e, l, n]) => (
           <li key={l} className="rounded-lg border border-[var(--line)] px-2.5 py-2">
-            <span aria-hidden>{e}</span> {l} <span className="block text-[11px] text-[var(--ink-4)]">{n}</span>
+            <span aria-hidden>{e}</span> {l} <span className="block text-[11px] text-[var(--ink-3)]">{n}</span>
           </li>
         ))}
       </ul>

@@ -155,3 +155,15 @@ export const guestPosts = pgTable(
   (t) => [index("guest_posts_status_idx").on(t.kind, t.status, t.createdAt)],
 );
 export type GuestPost = typeof guestPosts.$inferSelect;
+
+/** What the Office knows about a client house: who it is for, the fee, and what was changed. */
+export const homeLinks = pgTable("home_links", {
+  slug: text("slug").primaryKey(),
+  leadId: integer("lead_id"),
+  fee: text("fee").default("").notNull(),
+  renews: date("renews", { mode: "string" }),
+  commentsReadAt: timestamp("comments_read_at", { withTimezone: true }),
+  log: jsonb("log").$type<{ at: string; text: string }[]>().default([]).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+export type HomeLink = typeof homeLinks.$inferSelect;

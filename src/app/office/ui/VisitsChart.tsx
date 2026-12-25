@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 /** Validated against the dark card surface (#12100d): CVD ΔE 26.8, both >= 3:1. */
-export const SERIES = { visits: "#3987e5", visitors: "#d95926" };
+export const SERIES = { visits: "var(--o-series)", visitors: "var(--o-series-2)" };
 
 type P = { t: string; visits: number; visitors: number };
 
@@ -99,14 +99,14 @@ export default function VisitsChart({ points, unit }: { points: P[]; unit: "hour
           <svg width={w} height={H} className="block">
             {ticks.map((t) => (
               <g key={t}>
-                <line x1={pad.l} x2={w - pad.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? "rgba(242,238,230,0.16)" : "rgba(242,238,230,0.06)"} strokeWidth={1} shapeRendering="crispEdges" />
-                <text x={pad.l - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="rgba(242,238,230,0.45)" style={{ fontVariantNumeric: "tabular-nums" }}>
+                <line x1={pad.l} x2={w - pad.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? "var(--line-strong)" : "var(--line)"} strokeWidth={1} shapeRendering="crispEdges" />
+                <text x={pad.l - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="var(--ink-3)" style={{ fontVariantNumeric: "tabular-nums" }}>
                   {compact(Math.round(t))}
                 </text>
               </g>
             ))}
             {xTicks.map((i) => (
-              <text key={i} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === last ? "end" : "middle"} fontSize={11} fill="rgba(242,238,230,0.45)">
+              <text key={i} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === last ? "end" : "middle"} fontSize={11} fill="var(--ink-3)">
                 {i === last ? (unit === "hour" ? "Now" : "Today") : label(points[i].t)}
               </text>
             ))}
@@ -114,19 +114,19 @@ export default function VisitsChart({ points, unit }: { points: P[]; unit: "hour
             <path d={line("visitors")} fill="none" stroke={SERIES.visitors} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
             <path d={line("visits")} fill="none" stroke={SERIES.visits} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
             {/* end marker on the series the story is about */}
-            {hover == null && points.length > 0 && <circle cx={x(last)} cy={y(points[last].visits)} r={4} fill={SERIES.visits} stroke="#12100d" strokeWidth={2} />}
+            {hover == null && points.length > 0 && <circle cx={x(last)} cy={y(points[last].visits)} r={4} fill={SERIES.visits} stroke="var(--surface)" strokeWidth={2} />}
             {h && (
               <g>
-                <line x1={x(hover!)} x2={x(hover!)} y1={pad.t} y2={pad.t + ih} stroke="rgba(242,238,230,0.3)" strokeWidth={1} shapeRendering="crispEdges" />
-                <circle cx={x(hover!)} cy={y(h.visitors)} r={4} fill={SERIES.visitors} stroke="#12100d" strokeWidth={2} />
-                <circle cx={x(hover!)} cy={y(h.visits)} r={4} fill={SERIES.visits} stroke="#12100d" strokeWidth={2} />
+                <line x1={x(hover!)} x2={x(hover!)} y1={pad.t} y2={pad.t + ih} stroke="var(--ink-4)" strokeWidth={1} shapeRendering="crispEdges" />
+                <circle cx={x(hover!)} cy={y(h.visitors)} r={4} fill={SERIES.visitors} stroke="var(--surface)" strokeWidth={2} />
+                <circle cx={x(hover!)} cy={y(h.visits)} r={4} fill={SERIES.visits} stroke="var(--surface)" strokeWidth={2} />
               </g>
             )}
           </svg>
         )}
         {h && (
           <div
-            className="pointer-events-none absolute top-2 z-10 min-w-[150px] rounded-xl border border-[var(--line-strong)] bg-[#1b1813]/95 backdrop-blur px-3 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
+            className="pointer-events-none absolute top-2 z-10 min-w-[150px] rounded-xl border border-[var(--line-strong)] bg-[var(--o-float)] backdrop-blur px-3 py-2.5 shadow-[var(--o-shadow-2)]"
             style={{ left: Math.min(Math.max(0, x(hover!) + 12), Math.max(0, w - 170)) }}
             aria-live="polite"
           >

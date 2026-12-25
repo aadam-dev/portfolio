@@ -23,7 +23,7 @@ export interface NoteDesk {
   archived?: boolean;
 }
 
-export const WIDGET_IDS = ["due", "pipeline", "leads", "live", "building", "shipped", "reading", "guests", "capture", "clock"] as const;
+export const WIDGET_IDS = ["due", "pipeline", "leads", "live", "building", "shipped", "reading", "guests", "capture", "clock", "needs", "homes"] as const;
 export type WidgetId = (typeof WIDGET_IDS)[number];
 
 export const WIDGET_LABEL: Record<WidgetId, string> = {
@@ -37,6 +37,8 @@ export const WIDGET_LABEL: Record<WidgetId, string> = {
   guests: "Guests waiting",
   capture: "Quick capture",
   clock: "Accra",
+  needs: "Needs you",
+  homes: "Homes",
 };
 
 export interface WidgetBox {
@@ -78,6 +80,8 @@ const W_MIN: Record<WidgetId, [number, number]> = {
   guests: [220, 100],
   capture: [300, 160],
   clock: [200, 140],
+  needs: [280, 180],
+  homes: [260, 140],
 };
 export const widgetMin = (id: WidgetId) => W_MIN[id];
 
@@ -92,6 +96,9 @@ export const DEFAULT_WIDGETS: Record<WidgetId, WidgetBox> = {
   shipped: { x: 760, y: 400, w: 300, h: 180, z: 1 },
   live: { x: 760, y: 600, w: 300, h: 140, z: 1 },
   clock: { x: 1080, y: 120, w: 260, h: 140, z: 1 },
+  // below the first arrangement, so they never land on something already placed there
+  needs: { x: 40, y: 760, w: 380, h: 260, z: 1 },
+  homes: { x: 440, y: 760, w: 300, h: 260, z: 1 },
 };
 
 /** Where the nth unplaced note goes: a loose pile beside the widgets, a new pile every ten. */

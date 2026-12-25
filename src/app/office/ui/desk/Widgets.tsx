@@ -3,11 +3,12 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowUpRight, BookOpen, CalendarClock, Clock3, Cloud, CloudFog, CloudLightning, CloudRain, Hammer, MessageSquareHeart, PenLine, Radio, Rocket, Sun, TrendingUp, UserRoundPlus, type LucideIcon } from "lucide-react";
+import { AlertCircle, ArrowUpRight, BellRing, BookOpen, CalendarClock, Clock3, Cloud, CloudFog, CloudLightning, CloudRain, Hammer, House, MessageSquareHeart, PenLine, Radio, Rocket, Sun, TrendingUp, UserRoundPlus, type LucideIcon } from "lucide-react";
 import type { WidgetId } from "@/lib/office/desk";
 import { saveItem } from "../../actions";
 import { kindHref } from "../links";
 import { Spark } from "../parts";
+import { StatusChip } from "../homes/bits";
 import { toast } from "../Toast";
 import type { DeskData } from "./types";
 
@@ -22,6 +23,8 @@ export const WIDGET_ICON: Record<WidgetId, LucideIcon> = {
   guests: MessageSquareHeart,
   capture: PenLine,
   clock: Clock3,
+  needs: BellRing,
+  homes: House,
 };
 
 const money = (n: number) => `GHS ${Math.round(n).toLocaleString("en-US")}`;
@@ -191,6 +194,45 @@ export function WidgetBody({ id, data, addNote }: { id: WidgetId; data: DeskData
           <span className="text-[12.5px] leading-snug text-[var(--ink-3)]">{data.guests ? `visitor note${data.guests === 1 ? "" : "s"} or photo${data.guests === 1 ? "" : "s"} waiting for a yes or no` : "Nothing waiting. Visitor notes and selfies queue here."}</span>
           <ArrowUpRight className="ml-auto h-4 w-4 shrink-0 text-[var(--ink-3)]" aria-hidden />
         </Link>
+      );
+    case "needs":
+      return data.needs.length ? (
+        <ul>
+          {data.needs.map((n) => (
+            <li key={n.key}>
+              <Link href={n.href} className={row}>
+                <span className="min-w-0 flex-1 truncate">{n.text}</span>
+                <span className="o-chip shrink-0" data-tone={n.tone}>
+                  {n.why}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty>You&apos;re clear. Late work, new leads, client comments and links about to end show up here.</Empty>
+      );
+    case "homes":
+      if (!data.homes) return <Empty>Not connected yet. Settings shows what is missing.</Empty>;
+      if (data.homes.error) return <Empty>{data.homes.error}</Empty>;
+      return data.homes.homes.length ? (
+        <ul>
+          {data.homes.homes.map((h) => (
+            <li key={h.slug}>
+              <Link href={`/office/homes/${h.slug}`} className={row}>
+                <span className="min-w-0 flex-1 truncate">{h.name}</span>
+                {h.unread > 0 && (
+                  <span className="o-chip shrink-0" data-tone="accent">
+                    {h.unread} new
+                  </span>
+                )}
+                <StatusChip status={h.status} endsIn={h.endsIn} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty>No houses yet. A published tour appears here by itself.</Empty>
       );
     case "capture":
       return <Capture addNote={addNote} />;
