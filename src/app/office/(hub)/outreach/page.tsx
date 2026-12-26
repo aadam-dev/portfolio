@@ -3,7 +3,8 @@ import Board from "../../ui/Board";
 import ImportCsv from "../../ui/ImportCsv";
 import Tabs from "../../ui/Tabs";
 import { load } from "../../ui/load";
-import { Hint, NoDb, Page, PageHead } from "../../ui/parts";
+import { KINDS } from "@/lib/office/kinds";
+import { Hint, NoDb, Page, PageHead, Stages } from "../../ui/parts";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,7 @@ export default async function Outreach({ searchParams }: { searchParams: Promise
         </>
       ) : tab === "agencies" ? (
         <>
+          <Stages stages={KINDS.agency.stages} rows={agencies} />
           <Hint>
             No gap, no send. A card can only log its first email once it has a decision-maker and an email. Send cold email from the outreach mailbox, never from the site&apos;s Resend address.
           </Hint>
@@ -53,6 +55,7 @@ export default async function Outreach({ searchParams }: { searchParams: Promise
         </>
       ) : (
         <>
+          <Stages stages={KINDS.outreach.stages} rows={rows} />
           <div className="mb-4 flex flex-wrap items-start gap-2">
             <ImportCsv />
             <a href="/office/outreach/export" className="btn btn-line !h-10 !px-4 !text-[13px]">

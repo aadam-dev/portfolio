@@ -13,11 +13,10 @@ export default function TelegramPanel({ token, chat, fromEnv }: { token: boolean
   const [state, find, pending] = useActionState<ChatList, FormData>(() => findChats(), {});
   const ready = token && !!chat;
   return (
-    <section className="card p-5 md:p-6">
+    <>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-[13px] font-medium text-[var(--ink-2)]">Telegram updates</h2>
-          <p className="mt-2 inline-flex items-center gap-2 text-[15px] font-medium">
+          <p className="inline-flex items-center gap-2 text-[15px] font-medium">
             {ready ? <CheckCircle2 className="w-4 h-4" style={{ color: GOOD }} /> : <CircleDashed className="w-4 h-4" style={{ color: WARN }} />}
             {ready ? "Updates are on" : token ? "Pick a chat" : "Add the bot token"}
           </p>
@@ -30,21 +29,23 @@ export default function TelegramPanel({ token, chat, fromEnv }: { token: boolean
           </p>
         </div>
       </div>
-      <ul className="mt-4 grid grid-cols-2 gap-2 text-[12px] text-[var(--ink-2)]">
+      <ul className="mt-4 grid grid-cols-2 gap-1.5 text-[12.5px] sm:grid-cols-3 text-[var(--ink-2)]">
         {[
           ["👋", "New visit", "silent"],
           ["🔔", "Notable visit", "with sound"],
           ["📩", "Messages", "with sound"],
+          ["📐", "New plans", "with sound"],
+          ["🏠", "House opened or comment", "with sound"],
           ["📊", "Daily digest", "08:00"],
         ].map(([e, l, n]) => (
-          <li key={l} className="rounded-lg border border-[var(--line)] px-2.5 py-2">
+          <li key={l} className="rounded-xl bg-[var(--tint)] px-3 py-2.5">
             <span aria-hidden>{e}</span> {l} <span className="block text-[11px] text-[var(--ink-3)]">{n}</span>
           </li>
         ))}
       </ul>
       {token && !fromEnv && (
         <form action={find} className="mt-4">
-          <button className="btn btn-line !h-9 !px-4 !text-[13px]" disabled={pending}>
+          <button className="btn btn-line !h-11 !px-4 !text-[13px]" disabled={pending}>
             <Search className="w-3.5 h-3.5" /> {pending ? "Looking" : chat ? "Change chat" : "Find my chat"}
           </button>
         </form>
@@ -64,13 +65,13 @@ export default function TelegramPanel({ token, chat, fromEnv }: { token: boolean
               </span>
               <form action={pickChat}>
                 <input type="hidden" name="id" value={c.id} />
-                <button className="btn btn-solid !h-8 !px-3 !text-[12.5px]">Use this chat</button>
+                <button className="btn btn-solid !h-11 !px-4 !text-[12.5px]">Use this chat</button>
               </form>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </>
   );
 }
 
@@ -88,9 +89,8 @@ export function ThisBrowser() {
     return () => window.clearTimeout(t);
   }, []);
   return (
-    <section className="card p-5 md:p-6">
-      <h2 className="text-[13px] font-medium text-[var(--ink-2)]">This browser</h2>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="inline-flex items-center gap-2 text-[15px] font-medium">
           {ignored ? <CheckCircle2 className="w-4 h-4" style={{ color: GOOD }} /> : <CircleDashed className="w-4 h-4" style={{ color: WARN }} />}
           {ignored == null ? "Checking" : ignored ? "Not counted" : "Counted as a visitor"}
@@ -98,7 +98,7 @@ export function ThisBrowser() {
         {ignored != null && (
           <button
             type="button"
-            className="btn btn-line !h-8 !px-3 !text-[12.5px]"
+            className="btn btn-line !h-11 !px-4 !text-[13px]"
             onClick={() => {
               setIgnored(!ignored);
               setState(!ignored);
@@ -112,6 +112,6 @@ export function ThisBrowser() {
         On your other devices, open <code className="text-[var(--ink-2)]">aadambuilds.dev/?scout-ignore=1</code> once, or run{" "}
         <code className="text-[var(--ink-2)]">localStorage.setItem(&quot;scout-ignore&quot;,&quot;1&quot;)</code> in the console. The same key silences the Scout tracker.
       </p>
-    </section>
+    </>
   );
 }

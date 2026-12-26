@@ -47,12 +47,12 @@ export default function GuestRow({ row }: { row: GuestRowData }) {
         {row.ip && <p className="mt-2 font-mono text-[11.5px] text-[var(--ink-3)]">{row.ip}</p>}
         <div className="mt-3 flex items-center gap-2">
           {row.status !== "approved" && (
-            <button type="button" onClick={() => act(() => moderateGuest(row.id, "approved"))} className="btn btn-solid !h-9 !px-3 text-[12.5px]">
+            <button type="button" onClick={() => act(() => moderateGuest(row.id, "approved"))} className="btn btn-solid !h-11 !px-4 text-[12.5px]">
               <Check className="h-3.5 w-3.5" /> Approve
             </button>
           )}
           {row.status !== "rejected" && (
-            <button type="button" onClick={() => act(() => moderateGuest(row.id, "rejected"))} className="btn btn-line !h-9 !px-3 text-[12.5px]">
+            <button type="button" onClick={() => act(() => moderateGuest(row.id, "rejected"))} className="btn btn-line !h-11 !px-4 text-[12.5px]">
               <X className="h-3.5 w-3.5" /> {row.status === "approved" ? "Hide" : "Reject"}
             </button>
           )}
@@ -60,7 +60,7 @@ export default function GuestRow({ row }: { row: GuestRowData }) {
             type="button"
             onClick={() => window.confirm("Delete this for good?") && act(() => removeGuest(row.id))}
             aria-label="Delete"
-            className="o-press ml-auto grid h-9 w-9 place-items-center rounded-full border border-[var(--line)] text-[var(--ink-3)] hover:border-[var(--o-bad)] hover:text-[var(--o-bad)]"
+            className="o-press ml-auto grid h-11 w-11 place-items-center rounded-full border border-[var(--line)] text-[var(--ink-3)] hover:border-[var(--o-bad)] hover:text-[var(--o-bad)]"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>

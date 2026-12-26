@@ -2,22 +2,29 @@ import Board from "../../ui/Board";
 import ImportCsv from "../../ui/ImportCsv";
 import WorkoutStart from "../../ui/WorkoutStart";
 import { load } from "../../ui/load";
-import { Hint, NoDb, Page, PageHead } from "../../ui/parts";
+import { KINDS } from "@/lib/office/kinds";
+import { NoDb, Page, PageHead, Stages } from "../../ui/parts";
 
 export const dynamic = "force-dynamic";
 
-const HEAD: Record<string, string> = { reading: "Reading", study: "Study", workout: "Workout", grad: "Grad school", notes: "Notes" };
+const HEAD: Record<string, [title: string, about: string]> = {
+  reading: ["Reading", "Books to read, the one open now, and the one thing worth keeping from each."],
+  study: ["Study", "What I'm learning, what done looks like, and the steps to get there. Keep no more than three in progress at once."],
+  workout: ["Workout", "The week at a glance. Drag a session to another day, or open it to change the exercises."],
+  grad: ["Grad school", "Programmes, deadlines and what each application still needs. A new programme starts with a standard requirements list."],
+  notes: ["Notes", "Every note, including the ones archived off the desk. Notes you write here show up on the desk as stickies."],
+};
 
 export default async function Life({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab = "reading" } = await searchParams;
   const d = await load(["book", "workout", "study", "grad", "note"]);
   if (!d) return <NoDb />;
+  const [title, about] = HEAD[tab] ?? HEAD.reading;
   return (
     <Page>
-      <PageHead title={HEAD[tab] ?? "Reading"} />
+      <PageHead title={title}>{about}</PageHead>
       {tab === "workout" ? (
         <>
-          <Hint>The week at a glance. Drag a session to another day; open it to change the exercises.</Hint>
           <div className="mb-4 flex flex-wrap items-start gap-2">
             {d.of("workout").length === 0 && <WorkoutStart />}
             <ImportCsv kind="workout" noun="session" hint="Paste a plan with a header row: title, stage (the day: mon to sun), exercises. One exercise per line inside a quoted cell." example={'title,stage,exercises\nLower body,mon,"Squats 4×6\nRomanian deadlift 3×8"'} />
@@ -26,7 +33,7 @@ export default async function Life({ searchParams }: { searchParams: Promise<{ t
         </>
       ) : tab === "study" ? (
         <>
-          <Hint>What I&apos;m learning, what done looks like, and the steps to get there. Keep no more than three in progress at once.</Hint>
+          <Stages stages={KINDS.study.stages} rows={d.of("study")} />
           <div className="mb-4">
             <ImportCsv kind="study" noun="study item" hint="Paste a plan with a header row: title, stage (queued, active, done), area, goal, hours, link, target (YYYY-MM-DD), checklist (steps split with |), notes." example={"title,stage,area,goal,hours,target,checklist\nPython for data,active,Python,Comfortable in NumPy and pandas,5,2026-12-31,Basics|NumPy|pandas"} />
           </div>
@@ -34,16 +41,14 @@ export default async function Life({ searchParams }: { searchParams: Promise<{ t
         </>
       ) : tab === "grad" ? (
         <>
-          <Hint>Programmes, deadlines and what each application still needs. A new programme starts with a standard requirements list.</Hint>
+          <Stages stages={KINDS.grad.stages} rows={d.of("grad")} />
           <Board kind="grad" rows={d.of("grad")} />
         </>
       ) : tab === "notes" ? (
-        <>
-          <Hint>Every note, including the ones archived off the desk. Notes you write here show up on the desk as stickies.</Hint>
-          <Board kind="note" rows={d.of("note")} />
-        </>
+        <Board kind="note" rows={d.of("note")} />
       ) : (
         <>
+          <Stages stages={KINDS.book.stages} rows={d.of("book")} />
           <div className="mb-4">
             <ImportCsv kind="book" noun="book" hint="Paste a reading list with a header row: title, author, stage (to-read, reading, done), takeaway. Books already on the shelf are skipped." example={"title,author,stage\nThe Mom Test,Rob Fitzpatrick,to-read"} />
           </div>

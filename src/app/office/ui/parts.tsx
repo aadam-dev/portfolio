@@ -1,4 +1,5 @@
-import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Minus, type LucideIcon } from "lucide-react";
+import type { KindDef } from "@/lib/office/kinds";
 
 /** Status tokens: fixed, never reused for a series, always with an icon and a label. */
 export const STATUS = { good: "var(--o-good)", warning: "var(--o-warn)", critical: "var(--o-bad)" };
@@ -100,6 +101,71 @@ export function PageHead({ title, children, actions }: { title: string; children
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
+  );
+}
+
+const TONE = { good: "var(--o-good)", warn: "var(--o-warn)", accent: "var(--o-blue)", muted: "var(--ink-4)" };
+
+/** How many cards sit in each stage, above a board. `sum` adds a second figure, such as money. */
+export function Stages<T extends { status: string }>({ stages, rows, sum }: { stages: KindDef["stages"]; rows: T[]; sum?: (rows: T[]) => string | null }) {
+  return (
+    <dl className="o-scroll-none -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 md:mx-0 md:rounded-[22px] md:bg-[var(--o-panel)] md:p-2">
+      {stages.map((s) => {
+        const inStage = rows.filter((r) => r.status === s.id);
+        const extra = sum?.(inStage);
+        return (
+          <div key={s.id} className="min-w-[128px] flex-1 rounded-2xl bg-[var(--surface)] px-4 py-3.5 shadow-[var(--o-shadow-1)]">
+            <dt className="flex items-center gap-1.5 whitespace-nowrap text-[12px] text-[var(--ink-3)]">
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: s.tone ? TONE[s.tone] : "var(--ink-3)" }} />
+              {s.label}
+            </dt>
+            <dd className="mt-1 flex items-baseline gap-2">
+              <span className="text-[26px] font-normal leading-none tracking-[-0.03em] tabular-nums">{inStage.length}</span>
+              {extra && <span className="whitespace-nowrap text-[11.5px] tabular-nums text-[var(--ink-3)]">{extra}</span>}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+/** What an empty section says: what will show up here. */
+export function Empty({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
+  return (
+    <div className="card items-center px-6 py-10 text-center">
+      <span className="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-[var(--tint)] text-[var(--ink-3)]">
+        <Icon className="h-5 w-5" aria-hidden />
+      </span>
+      <p className="mx-auto mt-3 max-w-[44ch] text-[13.5px] leading-relaxed text-[var(--ink-3)]">{children}</p>
+    </div>
+  );
+}
+
+/** A small count beside a heading. */
+export function Count({ n }: { n: number }) {
+  return <span className="rounded-md bg-[var(--tint)] px-1.5 py-0.5 text-[11.5px] tabular-nums text-[var(--ink-2)]">{n}</span>;
+}
+
+/** The result of the last action, above the page. */
+export function Note({ children }: { children: React.ReactNode }) {
+  return (
+    <p role="status" className="rounded-2xl bg-[var(--surface)] px-4 py-3 text-[13px] text-[var(--ink-2)] shadow-[var(--o-shadow-1)]">
+      {children}
+    </p>
+  );
+}
+
+/** A settings group: what it is on the left, the controls on the right. */
+export function Setting({ title, about, children }: { title: string; about: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-3 md:grid-cols-[220px_minmax(0,1fr)] md:gap-8">
+      <div className="px-1 md:pt-5">
+        <h2 className="text-[16px] font-medium tracking-[-0.01em]">{title}</h2>
+        <p className="mt-1 text-[13px] leading-relaxed text-[var(--ink-3)]">{about}</p>
+      </div>
+      <div className="card p-5 md:p-6">{children}</div>
+    </section>
   );
 }
 

@@ -13,12 +13,12 @@ export default async function Login() {
     <main data-mode={mode} className="office o-desk theme-fixed relative grid min-h-[100dvh] place-items-center overflow-hidden px-4 py-10 text-[var(--foreground)]">
       <div aria-hidden className="o-world pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
       <div className="relative w-full max-w-[380px]">
-        <div className="rounded-[24px] border border-[var(--line-strong)] bg-[var(--surface)] p-6 shadow-[var(--o-shadow-3)] md:p-7">
-          <div className="flex items-center gap-3">
+        <div className="rounded-[28px] bg-[var(--o-panel)] p-2 shadow-[var(--o-shadow-3)]">
+          <div className="flex items-center gap-3.5 px-4 pb-5 pt-4">
             <span className="grid h-10 w-10 place-items-center rounded-[12px] bg-[var(--accent)] text-[16px] font-bold text-[var(--on-accent)]">A</span>
             <div>
-              <h1 className="text-[20px] font-semibold leading-tight tracking-[-0.02em]">Office</h1>
-              <p className="flex items-center gap-1.5 text-[12.5px] text-[var(--ink-3)]">
+              <h1 className="text-[28px] font-normal leading-none tracking-[-0.035em]">Office</h1>
+              <p className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-[var(--ink-3)]">
                 <Lock className="h-3 w-3" aria-hidden /> Private. Enter your code.
               </p>
             </div>

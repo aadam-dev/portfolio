@@ -8,7 +8,7 @@ import { eventLabel, flagEmoji, place } from "@/lib/office/visits";
 import { setStatus } from "../../actions";
 import OfficeMap from "../../OfficeMap";
 import VisitsChart from "../../ui/VisitsChart";
-import { BarList, Delta, Page, PageHead, Panel, Spark } from "../../ui/parts";
+import { BarList, Delta, Empty, Note, Page, PageHead, Panel, Spark } from "../../ui/parts";
 
 export const dynamic = "force-dynamic";
 
@@ -45,18 +45,18 @@ function Overview({ d }: { d: Dashboard }) {
     { label: "Messages", value: fmtN(d.cur.messages), now: d.cur.messages, before: d.prev.messages, spark: d.points.map((p) => p.messages) },
   ];
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-12 gap-3 md:gap-4">
+    <div className="grid grid-cols-2 gap-1.5 rounded-[22px] bg-[var(--o-panel)] p-2 lg:grid-cols-12">
       <div className="card col-span-2 lg:col-span-4 p-5 md:p-6 justify-between">
         <p className="text-[13px] text-[var(--ink-2)]">Visits, last {period}</p>
         <div>
-          <p className="mt-4 text-[56px] md:text-[64px] font-semibold leading-none tracking-[-0.03em]">{fmtN(d.cur.visits)}</p>
+          <p className="mt-4 text-[56px] font-normal leading-none tracking-[-0.045em] tabular-nums md:text-[68px]">{fmtN(d.cur.visits)}</p>
           <Delta now={d.cur.visits} before={d.prev.visits} period={period} />
         </div>
       </div>
       {tiles.map((t) => (
         <div key={t.label} className="card col-span-1 lg:col-span-2 p-4 md:p-5">
           <p className="text-[12.5px] text-[var(--ink-3)]">{t.label}</p>
-          <p className="mt-2 text-[26px] font-semibold leading-tight tracking-[-0.02em]">{t.value}</p>
+          <p className="mt-2 text-[28px] font-normal leading-tight tracking-[-0.03em] tabular-nums">{t.value}</p>
           <Delta now={t.now} before={t.before} period={period} fmt={t.fmt} short={d.range.id} />
           <div className="mt-auto pt-3">{t.spark.length > 1 && <Spark values={t.spark} />}</div>
         </div>
@@ -87,14 +87,9 @@ function Journey({ items }: { items: { type: string; path: string | null; name: 
 
 function Inbox({ d }: { d: Dashboard }) {
   if (d.inbox.length === 0)
-    return (
-      <div className="py-10 text-center">
-        <InboxIcon className="mx-auto w-6 h-6 text-[var(--ink-3)]" />
-        <p className="mt-2 text-[13px] text-[var(--ink-3)]">No messages yet. They also arrive on Telegram.</p>
-      </div>
-    );
+    return <Empty icon={InboxIcon}>No messages yet. What people write on the site lands here and in Leads.</Empty>;
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-1.5">
       {d.inbox.map((m) => {
         const email = m.contact.includes("@");
         const reply = email
@@ -107,8 +102,8 @@ function Inbox({ d }: { d: Dashboard }) {
           .join("");
         return (
           <li key={m.id}>
-            <details className={`group rounded-xl border transition-colors ${m.status === "new" ? "border-[var(--line-strong)] bg-[var(--surface-2)]" : "border-[var(--line)]"} open:bg-[var(--surface-2)]`}>
-              <summary className="cursor-pointer list-none flex items-start gap-3 p-3.5">
+            <details className="group rounded-2xl bg-[var(--surface)] shadow-[var(--o-shadow-1)]">
+              <summary className="flex cursor-pointer list-none items-start gap-3 rounded-2xl p-4">
                 <span className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-[var(--surface-3)] text-[12px] font-semibold text-[var(--ink-2)]">{initials || "?"}</span>
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13.5px]">
@@ -179,7 +174,7 @@ function Inbox({ d }: { d: Dashboard }) {
 }
 
 function Visits({ d }: { d: Dashboard }) {
-  if (d.recent.length === 0) return <p className="py-8 text-center text-[13px] text-[var(--ink-3)]">No visits yet. The first one also lands on Telegram.</p>;
+  if (d.recent.length === 0) return <p className="py-8 text-center text-[13px] text-[var(--ink-3)]">No visits yet. They show up here as people open the site.</p>;
   const first = d.recent.slice(0, 12);
   const rest = d.recent.slice(12);
   return (
@@ -251,23 +246,11 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
   }
 
   const note = test ? (test === "sent" ? "Test sent to Telegram." : `Telegram test failed: ${test}`) : chatNote ? (chatNote === "saved" ? "Chat saved. Updates will go there." : `Chat not saved: ${chatNote}`) : null;
-  const system = (
-    <Panel title="Setup and Telegram">
-      <p className="text-[13px] text-[var(--ink-3)]">
-        Telegram, sign-in code, this browser and the setup checklist live in{" "}
-        <Link href="/office/settings" className="text-[var(--foreground)] underline underline-offset-4">
-          Settings
-        </Link>
-        .
-      </p>
-    </Panel>
-  );
-
   return (
     <Page>
       <PageHead title="Site">Who is visiting aadambuilds.dev, where they came from, and what they wrote.</PageHead>
       <div className="space-y-4 md:space-y-5">
-        {note && <p className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-[13px] text-[var(--ink-2)]">{note}</p>}
+        {note && <Note>{note}</Note>}
 
         {/* one filter row above everything it scopes */}
         <div id="overview" className="flex flex-wrap items-center justify-between gap-3 scroll-mt-20">
@@ -314,12 +297,9 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
               </Panel>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5 items-start">
-              <Panel id="inbox" title={`Inbox${d.unread ? `, ${d.unread} new` : ""}`} className="lg:col-span-7 scroll-mt-20">
-                <Inbox d={d} />
-              </Panel>
-              <div className="lg:col-span-5">{system}</div>
-            </div>
+            <Panel id="inbox" title={`Inbox${d.unread ? `, ${d.unread} new` : ""}`} className="scroll-mt-20" flush>
+              <Inbox d={d} />
+            </Panel>
 
             <Panel id="visits" title="Latest visits" className="scroll-mt-20" action={<span className="text-[12px] text-[var(--ink-3)]">{d.recent.length} most recent</span>}>
               <Visits d={d} />
@@ -327,16 +307,15 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
           </>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5 items-start">
-            <div className="card lg:col-span-7 p-8 md:p-10">
+            <div className="card p-8 md:p-10 lg:col-span-12">
               <p className="text-[13px] text-[var(--ink-3)]">{failed ? "The database is connected but could not be read" : "Not connected yet"}</p>
-              <p className="mt-3 text-[28px] md:text-[34px] font-semibold leading-tight tracking-[-0.02em]">{failed ? "Check the Supabase connection string" : "Connect Supabase to start counting visits"}</p>
+              <p className="mt-3 text-[28px] font-normal leading-tight tracking-[-0.03em] md:text-[34px]">{failed ? "Check the Supabase connection string" : "Connect Supabase to start counting visits"}</p>
               <p className="mt-3 max-w-[520px] text-[14px] leading-relaxed text-[var(--ink-2)]">
                 {failed
                   ? "Tables are created automatically, so this is usually the connection string or the pooler. The server logs say which."
                   : "Add the Supabase connection string in Vercel and redeploy. Visits, messages and the daily digest start straight away, and the tables are created for you."}
               </p>
             </div>
-            <div className="lg:col-span-5">{system}</div>
           </div>
         )}
       </div>
