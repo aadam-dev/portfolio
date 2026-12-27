@@ -55,7 +55,7 @@ export default async function HomePage({ params }: { params: Promise<{ slug: str
       </PageHead>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="grid gap-5">
-          <LinkCard slug={slug} name={h.name} link={h.link} status={h.status} ends={h.expiresAt?.slice(0, 10) ?? null} codeAt={h.codeAt} phone={/^\+?\d{9,15}$/.test(phone) ? phone.replace("+", "") : null} />
+          <LinkCard slug={slug} name={h.name} link={h.link} status={h.status} ends={h.expiresAt?.slice(0, 10) ?? null} codeAt={h.codeAt} door={h.door ?? null} phone={/^\+?\d{9,15}$/.test(phone) ? phone.replace("+", "") : null} />
           <CommentsCard slug={slug} comments={h.comments.map((c) => ({ ...c, when: moment(c.at) }))} fresh={unread(h.comments.map((c) => c.at), link)} />
         </div>
         <div className="grid gap-5">

@@ -20,6 +20,8 @@ export interface Home {
   views: number;
   opened: number;
   lastOpened: string | null;
+  /** Another app that opens the house without a code. */
+  door?: { name: string; on: boolean } | null;
 }
 export type HomeRow = Home & { comments: string[] };
 export type HomeComment = { id: string; at: string; room: string; name: string; text: string };
@@ -53,7 +55,7 @@ export const SLUG = /^[a-z0-9-]{1,80}$/;
 export const PLAN_ID = /^\d{4}-\d{2}-\d{2}-[0-9a-f]{12}$/;
 export const listHomes = (ms?: number) => json<{ homes: HomeRow[] }>(ask("GET", "/api/admin/homes", undefined, ms));
 export const getHome = (slug: string) => json<HomeDetail>(ask("GET", `/api/admin/homes/${slug}`));
-export const changeHome = (slug: string, change: { do: "code"; code?: string } | { do: "expiry"; date: string | null } | { do: "open" } | { do: "close" }) => json<Home & { code?: string }>(ask("POST", `/api/admin/homes/${slug}`, change));
+export const changeHome = (slug: string, change: { do: "code"; code?: string } | { do: "expiry"; date: string | null } | { do: "open" } | { do: "close" } | { do: "door"; on: boolean }) => json<Home & { code?: string }>(ask("POST", `/api/admin/homes/${slug}`, change));
 export const listPlans = (ms?: number) => json<{ plans: Plan[] }>(ask("GET", "/api/admin/plans", undefined, ms));
 export const getPlan = (id: string) => json<Plan>(ask("GET", `/api/admin/plans/${id}`));
 export const changePlan = (id: string, what: "seen" | "delete") => json<{ ok: true }>(ask("POST", `/api/admin/plans/${id}`, { do: what }));

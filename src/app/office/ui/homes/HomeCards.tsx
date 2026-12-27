@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Check, Copy, KeyRound, MessageCircle, Power, Send } from "lucide-react";
 import type { HomeComment, HomeStatus } from "@/lib/office/homes";
-import { readHomeComments, saveHomeClient, setHomeCode, setHomeExpiry, setHomeOpen } from "../../homes-actions";
+import { readHomeComments, saveHomeClient, setHomeCode, setHomeDoor, setHomeExpiry, setHomeOpen } from "../../homes-actions";
 import { Panel } from "../parts";
 import Sheet from "../Sheet";
 import { toast } from "../Toast";
@@ -33,9 +33,9 @@ function CopyButton({ text, label, className = "btn btn-line" }: { text: string;
   );
 }
 
-type Ask = "code" | "off" | null;
+type Ask = "code" | "off" | "door" | null;
 
-export function LinkCard({ slug, name, link, status, ends, codeAt, phone }: { slug: string; name: string; link: string; status: HomeStatus; ends: string | null; codeAt: string | null; phone: string | null }) {
+export function LinkCard({ slug, name, link, status, ends, codeAt, door, phone }: { slug: string; name: string; link: string; status: HomeStatus; ends: string | null; codeAt: string | null; door: { name: string; on: boolean } | null; phone: string | null }) {
   const [ask, setAsk] = useState<Ask>(null);
   const [own, setOwn] = useState("");
   const [fresh, setFresh] = useState<string | null>(null);
@@ -122,8 +122,43 @@ export function LinkCard({ slug, name, link, status, ends, codeAt, phone }: { sl
             </button>
           )}
         </div>
+        {door && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-4">
+            <div>
+              <p className="text-[14.5px] font-medium">
+                {door.name} access is {door.on ? "on" : "off"}
+              </p>
+              <p className="mt-0.5 text-[13px] text-[var(--ink-3)]">{door.on ? `${door.name} opens this house without a code.` : `${door.name} can't open this house. The link and code still work.`}</p>
+            </div>
+            {door.on ? (
+              <button type="button" className="btn btn-line" onClick={() => setAsk("door")}>
+                <Power className="h-4 w-4" aria-hidden /> Switch off
+              </button>
+            ) : (
+              <button type="button" className="btn btn-solid" disabled={busy} onClick={() => run(() => setHomeDoor(slug, true), () => toast(`${door.name} access is on`))}>
+                <Power className="h-4 w-4" aria-hidden /> Switch on
+              </button>
+            )}
+          </div>
+        )}
       </div>
       {!ask && <div className="mt-3 empty:hidden">{problem}</div>}
+
+      <Sheet open={ask === "door"} onClose={close} label={`Switch off ${door?.name ?? "app"} access`} side="bottom">
+        <div className="p-6">
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Switch off {door?.name} access?</h2>
+          <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--ink-2)]">Anyone who came in through {door?.name} loses access at once. The link and code you share with others keep working, and you can switch this back on later.</p>
+          <div className="mt-3 empty:hidden">{problem}</div>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <button type="button" className="btn o-danger" disabled={busy} onClick={() => run(() => setHomeDoor(slug, false), () => (close(), toast(`${door?.name} access is off`)))}>
+              {busy ? "Switching off…" : "Switch off"}
+            </button>
+            <button type="button" className="btn btn-line" onClick={close}>
+              Keep it on
+            </button>
+          </div>
+        </div>
+      </Sheet>
 
       <Sheet open={ask === "off"} onClose={close} label="Switch off the link" side="bottom">
         <div className="p-6">

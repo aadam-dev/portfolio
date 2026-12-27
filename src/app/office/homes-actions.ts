@@ -53,6 +53,17 @@ export async function setHomeOpen(slug: string, open: boolean): Promise<Done> {
   return { ok: true };
 }
 
+/** The app that opens this house without a code. The normal link isn't affected. */
+export async function setHomeDoor(slug: string, on: boolean): Promise<Done> {
+  const store = await guard();
+  if (!SLUG.test(slug)) return { error: "Unknown house." };
+  const r = await changeHome(slug, { do: "door", on: on === true });
+  if (!r.ok) return { error: r.error };
+  await saveLink(store, slug, {}, `Switched ${r.data.door?.name ?? "app"} access ${on ? "on" : "off"}`);
+  refresh();
+  return { ok: true };
+}
+
 export async function saveHomeClient(slug: string, v: { leadId: number | null; fee: string; renews: string }): Promise<Done> {
   const store = await guard();
   if (!SLUG.test(slug)) return { error: "Unknown house." };
