@@ -30,7 +30,11 @@ export function LiveAlerts({ unread, pushKey, session }: { unread: number; pushK
     const told = (e: MessageEvent) => {
       if (e.data?.type !== "office-unread") return;
       heard += 1;
-      show(Number(e.data.unread) || 0, true);
+      // the payload count is from send time, and a late push can be older than the badge
+      void fetch("/office/alerts/count")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((body) => show(typeof body?.n === "number" ? body.n : Number(e.data.unread) || 0, true))
+        .catch(() => show(Number(e.data.unread) || 0, true));
     };
     const every = window.setInterval(ask, 60_000);
     document.addEventListener("visibilitychange", ask);
@@ -45,17 +49,17 @@ export function LiveAlerts({ unread, pushKey, session }: { unread: number; pushK
 }
 
 /** On the list: what is on screen counts as read. */
-export function Seen({ upTo }: { upTo: number }) {
+export function Seen({ ids }: { ids: number[] }) {
   useEffect(() => {
     const read = () => {
       if (document.visibilityState !== "visible") return;
       document.removeEventListener("visibilitychange", read);
-      readAlerts(upTo).then((n) => setUnread(n), () => undefined);
+      readAlerts(ids).then((n) => setUnread(n), () => undefined);
     };
     document.addEventListener("visibilitychange", read);
     read();
     return () => document.removeEventListener("visibilitychange", read);
-  }, [upTo]);
+  }, [ids]);
   return null;
 }
 

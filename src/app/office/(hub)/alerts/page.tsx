@@ -30,7 +30,7 @@ export default async function Alerts() {
   return (
     <Page narrow>
       <PageHead title="Alerts">Visits, messages, plans and comments as they happen. Kept for 90 days.</PageHead>
-      {rows.length > 0 && <Seen upTo={rows[0].id} />}
+      {rows.length > 0 && <Seen ids={rows.map((r) => r.id)} />}
       <DeviceAlerts pushKey={key} offer />
       <div className="space-y-5">
         {!rows.length && <Empty icon={Bell}>Nothing yet. The next visit or message on any of your sites shows up here.</Empty>}

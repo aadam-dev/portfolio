@@ -203,13 +203,16 @@ export function useDesk(serverNotes: DeskNote[], initial: DeskLayout) {
       void idOf(uid, n).then((id) => {
         if (!id) return;
         setGone((g) => [...g, id]);
-        void saveNote({ id, text: n.text, desk: { ...n.desk, archived: true } });
+        const archived = saveNote({ id, text: n.text, desk: { ...n.desk, archived: true } });
         toast("Note archived. It stays under Life, Notes.", {
           label: "Undo",
           run: () => {
             setGone((g) => g.filter((x) => x !== id));
             setNotes([...notesRef.current, { ...n, id }]);
-            void saveNote({ id, desk: { ...n.desk, archived: false } });
+            void archived.then(
+              () => saveNote({ id, desk: { ...n.desk, archived: false } }),
+              () => saveNote({ id, desk: { ...n.desk, archived: false } }),
+            );
           },
         });
       });

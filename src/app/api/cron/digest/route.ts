@@ -5,6 +5,7 @@ import { today } from "@/lib/office/items";
 import { sql } from "drizzle-orm";
 import { sessions } from "@/db/schema";
 import { esc, frame, line, send } from "@/lib/office/telegram";
+import { catchUp } from "@/lib/office/catchup";
 import { notify, tidyNotices } from "@/lib/office/notify";
 import { SITES } from "@/lib/office/sites";
 import { stats, subdomains } from "@/lib/office/stats";
@@ -37,12 +38,14 @@ export async function GET(request: Request) {
   // what the Office says needs me today
   const plan = await today(store).catch(() => null);
   const guestsWaiting = await pendingGuests(store).catch(() => 0);
+  // every morning, whatever else happened: look for plans and comments that never got through
+  const plansWaiting = (await catchUp(store, true).catch((e) => (console.error("catch-up failed", e), null))) ?? 0;
   const everywhere = n + subs.reduce((a, x) => a + x.visits, 0);
   await notify({
     kind: "digest",
     title: `Yesterday: ${everywhere} visit${everywhere === 1 ? "" : "s"}, ${s.inbox.length} message${s.inbox.length === 1 ? "" : "s"}`,
-    body: [plan?.due.length ? `${plan.due.length} due today` : "", guestsWaiting ? `${guestsWaiting} to approve in Guests` : ""].filter(Boolean).join(" · ") || "Nothing is due today.",
-    href: plan?.due.length ? "/office" : "/office/site?site=all",
+    body: [plansWaiting ? `${plansWaiting} plan${plansWaiting === 1 ? "" : "s"} waiting in Homes` : "", plan?.due.length ? `${plan.due.length} due today` : "", guestsWaiting ? `${guestsWaiting} to approve in Guests` : ""].filter(Boolean).join(" · ") || "Nothing is due today.",
+    href: plan?.due.length || plansWaiting ? "/office" : "/office/site?site=all",
     tag: `digest:${new Date().toISOString().slice(0, 10)}`,
   });
   await tidyNotices();
@@ -63,6 +66,7 @@ export async function GET(request: Request) {
         ...(subs.length ? ["", "<b>Subdomains</b>", ...subs.map((x) => line(SITES[x.site].host, `${x.visits} visit${x.visits === 1 ? "" : "s"} from ${x.visitors}${x.did.length ? `. ${list(x.did, (k) => eventLabel(k))}` : ""}`)), ""] : []),
         quiet?.n ? `<i>${quiet.n} visit${quiet.n === 1 ? " was" : "s were"} only counted here, not announced (busy hours, or Telegram not set yet).</i>` : null,
         ...(s.inbox.length ? ["", "<b>Messages</b>", ...s.inbox.map((m) => `• ${esc(m.name)} (${esc(m.contact)}): ${esc(m.body.slice(0, 120))}`)] : []),
+        plansWaiting ? `<b>${plansWaiting} plan${plansWaiting === 1 ? "" : "s"} waiting</b> (Office → Homes)` : null,
         guestsWaiting ? `<b>${guestsWaiting} visitor note${guestsWaiting === 1 ? "" : "s"} or photo${guestsWaiting === 1 ? "" : "s"} waiting for approval</b> (Office → Guests)` : null,
         ...(plan && plan.due.length ? ["", `<b>Due today in the Office (${plan.due.length})</b>`, ...plan.due.slice(0, 10).map((d) => `• ${esc(d.title)}${d.due && d.due < plan.day ? " (late)" : ""}`)] : []),
       ],

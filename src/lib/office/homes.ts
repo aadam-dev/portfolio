@@ -26,8 +26,8 @@ export interface Home {
 export type HomeRow = Home & { comments: string[] };
 export type HomeComment = { id: string; at: string; room: string; name: string; text: string };
 export type HomeDetail = Home & { openings: string[]; comments: HomeComment[] };
-export type PlanFile = { slot: "plan" | "place" | "style"; name: string; type: string; size: number; flags: string[] };
-export type Plan = { id: string; at: string; name: string; contact: string; where: string; note: string; status: "new" | "seen"; files: PlanFile[] };
+export type PlanFile = { slot: "plan" | "place" | "style"; name: string; type: string; size: number; flags: string[]; /** Never arrived in full. */ missing?: boolean };
+export type Plan = { id: string; at: string; name: string; contact: string; where: string; note: string; status: "new" | "seen"; /** The upload stopped part way. */ unfinished?: boolean; files: PlanFile[] };
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string; status: number };
 
 const base = () => (process.env.HOMES_URL ?? "https://homes.aadambuilds.dev").replace(/\/$/, "");

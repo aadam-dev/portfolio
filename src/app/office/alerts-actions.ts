@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { pushDevices } from "@/db/schema";
 import { epoch, signedIn } from "@/lib/office/auth";
-import { push, readUpTo, setVisitsOn } from "@/lib/office/notify";
+import { push, readIds, setVisitsOn } from "@/lib/office/notify";
 
 async function guard() {
   if (!(await signedIn())) redirect("/office/login");
@@ -39,10 +39,10 @@ export async function testDevice(endpoint: string) {
   return (await push(store, to, { title: "Notifications are working", body: "This is how news from your sites will arrive.", tag: "test" })) > 0;
 }
 
-/** Read the list up to this one. Answers with how many are still unread. */
-export async function readAlerts(upTo: number) {
+/** Read the notices that were on the page. Answers with how many are still unread. */
+export async function readAlerts(ids: number[]) {
   const store = await guard();
-  return readUpTo(store, Number.isSafeInteger(upTo) ? upTo : 0);
+  return readIds(store, Array.isArray(ids) ? ids : []);
 }
 
 export async function visitAlerts(on: boolean) {

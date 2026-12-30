@@ -37,8 +37,11 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
     <Page>
       {back}
       <PageHead title={p.name} actions={<PlanActions id={id} fresh={p.status === "new"} />}>
-        Sent {day(p.at)}. Reference {id.slice(-6).toUpperCase()}.
+        {p.unfinished ? "Started" : "Sent"} {day(p.at)}. Reference {id.slice(-6).toUpperCase()}.
       </PageHead>
+      {p.unfinished && (
+        <p className="card mb-5 px-5 py-4 text-[14px] leading-relaxed text-[var(--ink-2)]">Their upload stopped before every file arrived, so they never got a reference. Their details are here, so you can ask them to send it again.</p>
+      )}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
         <div className="grid gap-5">
           {SLOTS.map(([slot, title]) => {
@@ -48,6 +51,9 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
                 <ul className="grid gap-4 sm:grid-cols-2">
                   {files.map((f) => (
                     <li key={f.n}>
+                      {f.missing ? (
+                        <span className="flex aspect-[4/3] items-center justify-center rounded-2xl border border-dashed border-[var(--line)] text-[14px] text-[var(--ink-3)]">Didn&apos;t arrive</span>
+                      ) : (
                       <a href={`/office/homes-file/${id}/${f.n}`} target="_blank" rel="noopener" className="block overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--tint)]">
                         {f.type === "application/pdf" ? (
                           <span className="flex aspect-[4/3] flex-col items-center justify-center gap-2 text-[14px] text-[var(--ink-2)]">
@@ -58,6 +64,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
                           <img src={`/office/homes-file/${id}/${f.n}`} alt={`${title}: ${f.name}`} loading="lazy" className="aspect-[4/3] w-full object-contain" />
                         )}
                       </a>
+                      )}
                       <p className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-[var(--ink-3)]">
                         <span className="truncate">{f.name}</span>
                         {f.flags.map((x) => (

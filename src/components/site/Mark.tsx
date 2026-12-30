@@ -14,7 +14,9 @@ export default function Mark({ size = 24, busy, level, still, className = "", ac
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" data-mark={mode} className={`shrink-0 ${className}`} style={level !== undefined ? ({ "--level": level } as CSSProperties) : undefined}>
       <path d={m.legs} fill="none" stroke="currentColor" strokeWidth={m.weight} strokeMiterlimit={10} />
       {m.bars.map(([x, y, width, height], i) => (
-        <rect key={x} x={x} y={y} width={width} height={height} fill={accent} style={{ "--i": i } as CSSProperties} />
+        <g key={x} className="mark-bar" style={{ "--i": i } as CSSProperties}>
+          <rect x={x} y={y} width={width} height={height} fill={accent} />
+        </g>
       ))}
     </svg>
   );
