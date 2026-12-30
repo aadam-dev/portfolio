@@ -20,7 +20,8 @@ export const planNotice = (p: Pick<Plan, "id" | "name" | "unfinished"> & { files
   title: p.unfinished ? `${p.name || "Someone"} tried to send a plan` : `New plan from ${p.name || "someone"}`,
   body: `${sent ? `${p.unfinished ? "Started" : "Sent"} ${sent}. ` : ""}${p.unfinished ? "The upload didn't finish. Their contact details are here." : `${p.files} file${p.files === 1 ? "" : "s"} to build from.`}`,
   href: `/office/homes/plans/${p.id}`,
-  tag: `plan:${p.id}`,
+  // its own tag, so finishing the upload later is still news
+  tag: `plan:${p.id}${p.unfinished ? ":unfinished" : ""}`,
   once: true,
 });
 export const commentTag = (slug: string, ms: number) => `comment:${slug}:${ms}`;

@@ -146,7 +146,7 @@ What reaches Telegram (every update opens with "🌐 aadambuilds.dev" and ends w
 - Changing the sign-in code stops pushes to every device until it signs in again. Signing out stops them on that device.
 - The Office is its own app (`public/office.webmanifest`, `public/office-sw.js`), scoped to `/office`; the worker caches nothing. On an iPhone, notifications need the Home Screen icon.
 - Notifications are kept for 90 days, cleared by the daily digest.
-- **Nothing from homes depends on one message.** Homes tries for about a minute to tell the Office about a plan, comment or first opening. `catchUp()` in `src/lib/office/catchup.ts` also looks for itself, at most every 6 hours (when a visit comes in or the Office is open) and always with the morning digest, and announces any new plan or unread comment from the last 60 days that has no notification. Tags (`plan:<id>`, `comment:<slug>:<ms>`) keep each one to a single notification.
+- **Nothing from homes depends on one message.** Homes tries for about a minute to tell the Office about a plan, comment or first opening. `catchUp()` in `src/lib/office/catchup.ts` also looks for itself, at most every 6 hours (when a visit comes in or the Office is open) and always with the morning digest, and announces any new plan or unread comment from the last 60 days that has no notification. Tags (`plan:<id>`, `plan:<id>:unfinished`, `comment:<slug>:<ms>`) keep each one to a single notification.
 - A plan upload that stops part way shows in Office → Homes as "Didn't finish" after 2 hours, with the person's contact details. Homes deletes it after 14 days unless it was marked as seen.
 
 Tracking only runs on Vercel deployments and respects Do Not Track and Global Privacy Control. `/privacy` explains it to visitors.

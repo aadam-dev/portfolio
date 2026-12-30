@@ -209,10 +209,12 @@ export function useDesk(serverNotes: DeskNote[], initial: DeskLayout) {
           run: () => {
             setGone((g) => g.filter((x) => x !== id));
             setNotes([...notesRef.current, { ...n, id }]);
-            void archived.then(
-              () => saveNote({ id, desk: { ...n.desk, archived: false } }),
-              () => saveNote({ id, desk: { ...n.desk, archived: false } }),
-            );
+            // after the archive save, and with the note as it is by then: it may have been moved or archived again
+            const back = () => {
+              const now = notesRef.current.find((x) => x.uid === uid);
+              return now && saveNote({ id, desk: { ...now.desk, archived: false } });
+            };
+            void archived.then(back, back).catch(() => toast("That note did not save. Check the connection."));
           },
         });
       });
