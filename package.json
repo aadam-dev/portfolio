@@ -36,7 +36,8 @@
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.5.0",
     "three": "^0.186.1",
-    "ua-parser-js": "^1.0.40"
+    "ua-parser-js": "^1.0.40",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.5.1",
@@ -48,6 +49,7 @@
     "@types/react-dom": "^19",
     "@types/three": "^0.186.0",
     "@types/ua-parser-js": "^0.7.39",
+    "@types/web-push": "^3.6.4",
     "d3-geo": "^3.1.1",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",

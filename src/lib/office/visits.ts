@@ -5,6 +5,7 @@ import UAParser from "ua-parser-js";
 import type { Db } from "@/db";
 import { events, sessions, visitors, type Session } from "@/db/schema";
 import { SITES, type Site } from "./sites";
+import { notify } from "./notify";
 import { esc, frame, line, send, telegramReady, VISIT_CAP, visitLinesLastHour } from "./telegram";
 
 const salt = () => process.env.TRACK_SALT ?? process.env.SESSION_SECRET ?? "aadam";
@@ -251,22 +252,33 @@ export async function record(
   }
 
   // a notable visit gets one update with sound, once per session
-  if (!ready) return { alerted: false };
   const story = await sessionStory(db, t.sid);
-  if (!story || story.s.alerted) return { alerted: false };
-  const why = notable(story.s, story);
-  if (!why) return { alerted: false };
-  const claimed = await db
-    .update(sessions)
-    .set({ alerted: true })
-    .where(and(eq(sessions.id, t.sid), eq(sessions.alerted, false)))
-    .returning({ id: sessions.id });
-  if (!claimed.length) return { alerted: false };
-  await send(
+  const why = story && !story.s.alerted ? notable(story.s, story) : null;
+  const claimed = why
+    ? await db
+        .update(sessions)
+        .set({ alerted: true })
+        .where(and(eq(sessions.id, t.sid), eq(sessions.alerted, false)))
+        .returning({ id: sessions.id })
+    : [];
+  const about = { site: ctx.site, tag: `visit:${t.sid}`, href: `/office/site?site=${ctx.site}` };
+  if (!story || !why || !claimed.length) {
+    if (created) await notify({ ...about, kind: "visit", title: `${flagEmoji(created.country)} New visit from ${place(created)}`.trim(), body: visitBody(created) });
+    return { alerted: false };
+  }
+  const telegram = ready && send(
     frame("notable", [`${flagEmoji(story.s.country)} <b>${esc(place(story.s))}</b>: this visit ${esc(why.join(", "))}.`, "", ...sessionRows(story.s, story).map(([k, v]) => line(k, v))], undefined, ctx.site),
     { replyTo: lineId, buttons: [[{ text: "Open the back office", url: ctx.site === "main" ? `${ctx.origin}/office` : `${ctx.origin}/office/site?site=${ctx.site}` }]] },
   );
+  // takes the place of this visit's first line, so one visit is one notification
+  await Promise.all([telegram, notify({ ...about, kind: "notable", title: `${flagEmoji(story.s.country)} ${place(story.s)}: ${why.join(", ")}`.trim(), body: visitBody(story.s) })]);
   return { alerted: true };
+}
+
+/** Where, from where and on what, for a notification. The IP address stays in the Office. */
+function visitBody(s: Session) {
+  const from = s.referrer ? s.referrer.replace(/^https?:\/\//, "").split("/")[0] : "";
+  return [`${SITES[s.site].host}${s.landing && s.landing !== "/" ? s.landing : ""}`, from && `from ${from}`, [s.device, s.browser].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
 }
 
 /** The one-glance line for a new visit. */

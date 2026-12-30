@@ -1,0 +1,21 @@
+{
+  "id": "/office",
+  "name": "Aadam's Office",
+  "short_name": "Office",
+  "description": "The private back office of aadambuilds.dev.",
+  "start_url": "/office",
+  "scope": "/office",
+  "display": "standalone",
+  "background_color": "#f1ede5",
+  "theme_color": "#f1ede5",
+  "icons": [
+    { "src": "/office-app/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/office-app/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/office-app/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Alerts", "url": "/office/alerts" },
+    { "name": "Leads", "url": "/office/leads" },
+    { "name": "Visits", "url": "/office/site?site=all" }
+  ]
+}

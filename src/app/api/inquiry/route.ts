@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { db } from "@/db";
 import { leadFromMessage } from "@/lib/office/seed";
 import { messages } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { OWNER, layout, mailConfigured, sendMail } from "@/lib/office/mail";
 import { esc, frame, line, send, telegramReady } from "@/lib/office/telegram";
+import { notify } from "@/lib/office/notify";
 import { flagEmoji, place, sessionStory } from "@/lib/office/visits";
 
 export const runtime = "nodejs";
@@ -70,6 +71,7 @@ export async function POST(request: Request) {
   const origin = new URL(request.url).origin;
   const story = store && sid ? await sessionStory(store, sid).catch(() => null) : null;
   const label = kind === "build" ? "Build brief" : kind === "hire" ? "Hire brief" : kind === "call" ? "Call request" : "Message";
+  after(() => notify({ kind: "message", title: `${label} from ${name}`, body: message, href: "/office/leads", tag: id === undefined ? undefined : `message:${id}` }));
   const digits = contact.replace(/[^\d+]/g, "");
   const phone = !contact.includes("@") && digits.replace(/\D/g, "").length >= 8 ? digits.replace(/\D/g, "") : null;
   const visit = story

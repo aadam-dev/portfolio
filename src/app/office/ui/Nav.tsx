@@ -10,6 +10,7 @@ import { command } from "./Command";
 import { AREAS, whereAmI, type Area } from "./links";
 import Sheet from "./Sheet";
 import { useLook } from "./Shell";
+import { useUnread } from "./alerts/device";
 
 const SPRING = { type: "spring", duration: 0.32, bounce: 0.12 } as const;
 export type Counts = Record<string, number>;
@@ -19,6 +20,16 @@ function LiveDot({ live }: { live: number }) {
     <span className="relative flex h-2 w-2">
       {live > 0 && <span className="absolute inset-0 animate-ping rounded-full bg-[var(--o-good)] opacity-60 motion-reduce:hidden" />}
       <span className="relative h-2 w-2 rounded-full" style={{ background: live ? "var(--o-good)" : "var(--ink-4)" }} />
+    </span>
+  );
+}
+
+function Unread({ n, className }: { n: number; className: string }) {
+  if (!n) return null;
+  return (
+    <span className={`absolute grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[var(--accent)] px-1 text-[10.5px] font-semibold leading-none tabular-nums text-[var(--on-accent)] ${className}`}>
+      {n > 99 ? "99+" : n}
+      <span className="sr-only"> unread</span>
     </span>
   );
 }
@@ -34,6 +45,7 @@ export default function Nav({ live, counts }: { live: number; counts: Counts }) 
   const { area, page } = useHere();
   const { mode, menu, setMode, setMenu } = useLook();
   const calm = useReducedMotion();
+  const unread = useUnread(counts.alerts ?? 0);
   const [more, setMore] = useState(false);
   const dock = AREAS.filter((a) => a.dock);
   const rest = AREAS.filter((a) => !a.dock);
@@ -51,6 +63,7 @@ export default function Nav({ live, counts }: { live: number; counts: Counts }) 
           {on && <motion.span layoutId={calm ? undefined : "o-rail-on"} transition={SPRING} className="absolute inset-0 rounded-[16px] bg-[var(--o-on)] shadow-[var(--o-shadow-1)]" />}
           <a.Icon className="relative h-[18px] w-[18px]" strokeWidth={on ? 2.1 : 1.8} aria-hidden />
           <span className="relative text-[11px] font-medium leading-none">{a.label}</span>
+          {a.id === "alerts" && <Unread n={unread} className="right-1.5 top-1" />}
           {badge > 0 && <span className="absolute right-2.5 top-2 h-2 w-2 rounded-full bg-[var(--accent)]" aria-label={`${badge} waiting`} />}
         </Link>
       </li>
@@ -124,7 +137,7 @@ export default function Nav({ live, counts }: { live: number; counts: Counts }) 
         </nav>
       )}
 
-      {/* phones: five targets that float above the page; the rest sit behind More */}
+      {/* phones: six targets that float above the page; the rest sit behind More */}
       <nav aria-label="Areas" className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[calc(10px+env(safe-area-inset-bottom))] md:hidden">
         <ul className="flex w-full max-w-[420px] items-stretch justify-between rounded-[22px] border border-[var(--line-strong)] bg-[var(--o-float)] p-1.5 shadow-[var(--o-shadow-3)] backdrop-blur-xl">
           {dock.map((a) => {
@@ -135,6 +148,7 @@ export default function Nav({ live, counts }: { live: number; counts: Counts }) 
                   {on && <motion.span layoutId={calm ? undefined : "o-dock-on"} transition={SPRING} className="absolute inset-0 rounded-2xl bg-[var(--surface-3)]" />}
                   <a.Icon className="relative h-[19px] w-[19px]" aria-hidden />
                   <span className="relative leading-none">{a.label}</span>
+                  {a.id === "alerts" && <Unread n={unread} className="left-1/2 top-1 ml-1" />}
                 </Link>
               </li>
             );

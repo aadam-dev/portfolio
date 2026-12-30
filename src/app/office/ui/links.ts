@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, Dumbbell, FolderKanban, GraduationCap, House, LayoutDashboard, Library, ListTodo, Megaphone, MessageSquareHeart, NotebookPen, Rocket, Settings, UserRoundPlus, UsersRound, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, BookOpen, Dumbbell, FolderKanban, GraduationCap, House, LayoutDashboard, Library, ListTodo, Megaphone, MessageSquareHeart, NotebookPen, Rocket, Settings, UserRoundPlus, UsersRound, type LucideIcon } from "lucide-react";
 import type { Kind } from "@/lib/office/kinds";
 
 export interface Section {
@@ -44,6 +44,7 @@ export const AREAS: Area[] = [
     ],
   },
   { id: "homes", label: "Homes", Icon: House, dock: true, pages: [{ href: "/office/homes", label: "Homes", Icon: House }] },
+  { id: "alerts", label: "Alerts", Icon: Bell, dock: true, pages: [{ href: "/office/alerts", label: "Alerts", Icon: Bell, count: "alerts" }] },
   {
     id: "site",
     label: "Site",

@@ -1,9 +1,11 @@
 import { Send } from "lucide-react";
 import { codeSource } from "@/lib/office/auth";
 import { chatId, telegramConfigured } from "@/lib/office/telegram";
-import { dbHealth } from "@/db";
+import { db, dbHealth } from "@/db";
+import { pushKey, visitsOn } from "@/lib/office/notify";
 import { testTelegram } from "../../actions";
 import TelegramPanel, { ThisBrowser } from "../../TelegramPanel";
+import DeviceAlerts from "../../ui/alerts/DeviceAlerts";
 import CodeForm from "../../ui/CodeForm";
 import { Note, Page, PageHead, Setting } from "../../ui/parts";
 import { Setup } from "../../ui/Setup";
@@ -15,6 +17,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const chat = telegramConfigured() ? await chatId() : null;
   const fromEnv = !!process.env.TELEGRAM_CHAT_ID?.trim();
   const health = await dbHealth();
+  const store = await db();
+  const [key, visits] = store ? await Promise.all([pushKey(store).catch(() => null), visitsOn(store).catch(() => true)]) : [null, true];
   const note = test ? (test === "sent" ? "Test sent to Telegram." : `Telegram test failed: ${test}`) : chatNote ? (chatNote === "saved" ? "Chat saved. Updates will go there." : `Chat not saved: ${chatNote}`) : null;
   return (
     <Page>
@@ -24,6 +28,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           {note && <Note>{note}</Note>}
           <Setting title="Sign-in code" about="The code that opens the Office. Changing it signs out your other devices.">
             <CodeForm source={await codeSource()} />
+          </Setting>
+          <Setting title="Notifications" about="From the Office app itself, on each device you turn on.">
+            <DeviceAlerts pushKey={key} visits={visits} />
           </Setting>
           <Setting title="Telegram updates" about="Messages to your phone about visits, plans, houses and leads.">
             <TelegramPanel token={telegramConfigured()} chat={chat} fromEnv={fromEnv} />

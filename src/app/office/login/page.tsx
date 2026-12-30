@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Lock } from "lucide-react";
 import { signedIn } from "@/lib/office/auth";
 import { look } from "@/lib/office/look";
+import { SignedOut } from "../ui/alerts/Live";
 import LoginForm from "./LoginForm";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,7 @@ export default async function Login() {
   const { mode } = await look();
   return (
     <main data-mode={mode} className="office o-desk theme-fixed relative grid min-h-[100dvh] place-items-center overflow-hidden px-4 py-10 text-[var(--foreground)]">
+      <SignedOut />
       <div aria-hidden className="o-world pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
       <div className="relative w-full max-w-[380px]">
         <div className="rounded-[28px] bg-[var(--o-panel)] p-2 shadow-[var(--o-shadow-3)]">

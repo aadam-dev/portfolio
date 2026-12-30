@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { db } from "@/db";
 import { guestPosts } from "@/db/schema";
 import { approvedGuests, type GuestKind } from "@/lib/guests";
+import { notify } from "@/lib/office/notify";
 import { esc, frame, line, send, telegramReady } from "@/lib/office/telegram";
 
 export const runtime = "nodejs";
@@ -76,6 +77,7 @@ export async function POST(request: Request) {
     .values({ kind, name, body: text, rating, image: image?.buf ?? null, mime: image?.mime ?? null, ip, sessionId: sid })
     .returning({ id: guestPosts.id });
 
+  after(() => notify({ kind: "guest", title: `${name || "Someone"} left a ${kind}`, body: text || "Waiting for you to approve it.", href: "/office/guests", tag: `guest:${row.id}` }));
   if (await telegramReady().catch(() => false)) {
     const origin = new URL(request.url).origin;
     await send(

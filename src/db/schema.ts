@@ -169,3 +169,27 @@ export const homeLinks = pgTable("home_links", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 export type HomeLink = typeof homeLinks.$inferSelect;
+
+/** The Office's notifications. A tag names what it is about: news about the same thing replaces the old line. */
+export const notices = pgTable("notices", {
+  id: serial("id").primaryKey(),
+  at: timestamp("at", { withTimezone: true }).defaultNow().notNull(),
+  kind: text("kind").$type<NoticeKind>().notNull(),
+  site: text("site").$type<Site>().default("main").notNull(),
+  title: text("title").notNull(),
+  body: text("body").default("").notNull(),
+  href: text("href").default("/office").notNull(),
+  tag: text("tag").unique(),
+  readAt: timestamp("read_at", { withTimezone: true }),
+});
+export type NoticeKind = "visit" | "notable" | "message" | "guest" | "homes" | "digest" | "security";
+
+/** Phones and computers with notifications on. The epoch is the sign-in code's: a new code cuts off older devices. */
+export const pushDevices = pgTable("push_devices", {
+  id: serial("id").primaryKey(),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  epoch: text("epoch").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});

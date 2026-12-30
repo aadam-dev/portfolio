@@ -5,6 +5,7 @@ import { today } from "@/lib/office/items";
 import { sql } from "drizzle-orm";
 import { sessions } from "@/db/schema";
 import { esc, frame, line, send } from "@/lib/office/telegram";
+import { notify, tidyNotices } from "@/lib/office/notify";
 import { SITES } from "@/lib/office/sites";
 import { stats, subdomains } from "@/lib/office/stats";
 import { eventLabel } from "@/lib/office/visits";
@@ -36,6 +37,15 @@ export async function GET(request: Request) {
   // what the Office says needs me today
   const plan = await today(store).catch(() => null);
   const guestsWaiting = await pendingGuests(store).catch(() => 0);
+  const everywhere = n + subs.reduce((a, x) => a + x.visits, 0);
+  await notify({
+    kind: "digest",
+    title: `Yesterday: ${everywhere} visit${everywhere === 1 ? "" : "s"}, ${s.inbox.length} message${s.inbox.length === 1 ? "" : "s"}`,
+    body: [plan?.due.length ? `${plan.due.length} due today` : "", guestsWaiting ? `${guestsWaiting} to approve in Guests` : ""].filter(Boolean).join(" · ") || "Nothing is due today.",
+    href: plan?.due.length ? "/office" : "/office/site?site=all",
+    tag: `digest:${new Date().toISOString().slice(0, 10)}`,
+  });
+  await tidyNotices();
   const sent = await send(
     frame(
       "digest",
