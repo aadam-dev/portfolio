@@ -74,6 +74,11 @@ export default async function Homes() {
                         {x.where ? ` · ${x.where}` : ""}
                       </span>
                     </span>
+                    {x.unfinished && (
+                      <span className="o-chip" data-tone="soon">
+                        Didn&apos;t finish
+                      </span>
+                    )}
                     {x.status === "new" && (
                       <span className="o-chip" data-tone="accent">
                         New

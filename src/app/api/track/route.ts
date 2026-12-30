@@ -3,6 +3,7 @@ import { geolocation, ipAddress, waitUntil } from "@vercel/functions";
 import { isbot } from "isbot";
 import { db } from "@/db";
 import { IGNORE_KEY } from "@/lib/ignore";
+import { catchUp } from "@/lib/office/catchup";
 import { cleanPath, siteOf } from "@/lib/office/sites";
 import { record, type TrackInput } from "@/lib/office/visits";
 
@@ -68,6 +69,7 @@ export async function POST(request: Request) {
   const work = record(store, body, { ip, ua, geo: geolocation(request), origin, site }).catch((e) => console.error("track failed", e));
   // answer the beacon now; finish the write (and any alert email) in the background
   waitUntil(work);
+  waitUntil(catchUp(store).catch((e) => console.error("catch-up failed", e)));
   if (!process.env.VERCEL) await work;
   return ok();
 }

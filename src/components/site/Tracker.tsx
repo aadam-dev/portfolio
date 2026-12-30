@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { onEmit } from "@/components/fieldkit/events";
-import { IGNORE_KEY, isIgnored, setIgnored } from "@/lib/ignore";
+import { IGNORE_KEY, isIgnored, onIgnoreChange, setIgnored } from "@/lib/ignore";
 
 /**
  * First-party visit tracking for the back office: page views, what people
@@ -105,57 +105,77 @@ let beacon: Beacon | null = null;
 export default function Tracker() {
   const path = usePathname();
   const [toast, setToast] = useState<string | null>(null);
+  const [armed, setArmed] = useState(0);
 
   // ?scout-ignore=1 (or 0) switches counting off (or on) for this browser, on every subdomain: no console needed on a phone
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const v = url.searchParams.get(IGNORE_KEY);
-    if (v !== "1" && v !== "0") return;
-    setIgnored(v === "1");
-    url.searchParams.delete(IGNORE_KEY);
-    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-    const show = window.setTimeout(() => setToast(v === "1" ? "This browser won't be counted" : "This browser is counted again"), 0);
-    const hide = window.setTimeout(() => setToast(null), 3600);
-    return () => {
-      window.clearTimeout(show);
-      window.clearTimeout(hide);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!ON || beacon) return;
-    const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
-    if (nav.doNotTrack === "1" || nav.globalPrivacyControl) return;
-    // the owner's own devices (scout-ignore, also set on signing in to /office) are never tracked
-    if (isIgnored()) return;
-    const b = new Beacon();
-    b.start();
-    beacon = b;
-    const off = onEmit((e) => !location.pathname.startsWith("/office") && b.push({ type: "kit", name: `${e.source}.${e.name}`, detail: e.detail }));
-    const vis = () => {
-      if (document.visibilityState === "hidden") {
-        b.pause();
-        b.flush(true);
-      } else b.resume();
-    };
-    document.addEventListener("visibilitychange", vis);
-    window.addEventListener("pagehide", vis);
-    return () => {
-      off();
-      document.removeEventListener("visibilitychange", vis);
-      window.removeEventListener("pagehide", vis);
+    const stoppers: (() => void)[] = [];
+    let hide = 0;
+    const stopBeacon = () => {
+      stoppers.splice(0).forEach((f) => f());
       beacon = null;
     };
+    const startBeacon = () => {
+      if (!ON || beacon) return;
+      const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
+      if (nav.doNotTrack === "1" || nav.globalPrivacyControl) return;
+      // the owner's own devices (scout-ignore, also set on signing in to /office) are never tracked
+      if (isIgnored()) return;
+      const b = new Beacon();
+      b.start();
+      beacon = b;
+      const off = onEmit((e) => !location.pathname.startsWith("/office") && b.push({ type: "kit", name: `${e.source}.${e.name}`, detail: e.detail }));
+      const vis = () => {
+        if (document.visibilityState === "hidden") {
+          b.pause();
+          b.flush(true);
+        } else b.resume();
+      };
+      document.addEventListener("visibilitychange", vis);
+      window.addEventListener("pagehide", vis);
+      stoppers.push(() => {
+        off();
+        document.removeEventListener("visibilitychange", vis);
+        window.removeEventListener("pagehide", vis);
+      });
+      setArmed((n) => n + 1);
+    };
+    const sync = () => {
+      if (isIgnored()) stopBeacon();
+      else startBeacon();
+    };
+
+    let live = true;
+    const offIgnore = onIgnoreChange(sync);
+    const url = new URL(window.location.href);
+    const v = url.searchParams.get(IGNORE_KEY);
+    void (async () => {
+      if (v === "1" || v === "0") {
+        url.searchParams.delete(IGNORE_KEY);
+        window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+        await setIgnored(v === "1");
+        if (!live) return;
+        setToast(v === "1" ? "This browser won't be counted" : isIgnored() ? "This browser still won't be counted" : "This browser is counted again");
+        hide = window.setTimeout(() => setToast(null), 3600);
+      }
+      if (live) sync();
+    })();
+    return () => {
+      live = false;
+      offIgnore();
+      window.clearTimeout(hide);
+      stopBeacon();
+    };
   }, []);
 
   useEffect(() => {
-    // the first effect may not have run yet on the very first render
+    // wait until the beacon is running: opting back in can start it after this page has already rendered
     const t = window.setTimeout(() => {
-      if (!beacon || path.startsWith("/office")) return;
+      if (!armed || !beacon || path.startsWith("/office")) return;
       beacon.push({ type: "view", path });
     }, 0);
     return () => window.clearTimeout(t);
-  }, [path]);
+  }, [path, armed]);
 
   if (!toast) return null;
   return (

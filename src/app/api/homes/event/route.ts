@@ -1,4 +1,5 @@
 import { frame, line, esc, send } from "@/lib/office/telegram";
+import { commentTag, planNotice } from "@/lib/office/catchup";
 import { notify } from "@/lib/office/notify";
 import { isSigned } from "@/lib/office/signed";
 import { PLAN_ID, SLUG } from "@/lib/office/homes";
@@ -31,12 +32,12 @@ export async function POST(req: Request) {
   else if (e.kind === "comment" && slug)
     [r, saved] = await Promise.all([
       send(frame("homes", [line("House", house), line("Room", str(e.room, 120)), line("From", str(e.name, 60)), "", esc(str(e.text, 1000))], "💬 New comment"), { buttons: [[{ text: "Read it", url: `${OFFICE}/${slug}` }]] }),
-      notify({ kind: "homes", site: "homes", title: `${str(e.name, 60) || "Someone"} commented on ${house}`, body: [str(e.room, 120), str(e.text, 1000)].filter(Boolean).join(": "), href: `/office/homes/${slug}` }),
+      notify({ kind: "homes", site: "homes", title: `${str(e.name, 60) || "Someone"} commented on ${house}`, body: [str(e.room, 120), str(e.text, 1000)].filter(Boolean).join(": "), href: `/office/homes/${slug}`, ...(/^\d{13}-/.test(str(e.id, 40)) ? { tag: commentTag(slug, Number(str(e.id, 13))), once: true } : {}) }),
     ]);
   else if (e.kind === "plan" && PLAN_ID.test(str(e.id, 40)))
     [r, saved] = await Promise.all([
       send(frame("homes", [line("From", str(e.name, 80)), line("Files", String(Number(e.files) || 0))], "📐 New plan to build"), { buttons: [[{ text: "Open the plan", url: `${OFFICE}/plans/${str(e.id, 40)}` }]] }),
-      notify({ kind: "homes", site: "homes", title: `New plan from ${str(e.name, 80) || "someone"}`, body: `${Number(e.files) || 0} file${Number(e.files) === 1 ? "" : "s"} to build from.`, href: `/office/homes/plans/${str(e.id, 40)}`, tag: `plan:${str(e.id, 40)}` }),
+      notify(planNotice({ id: str(e.id, 40), name: str(e.name, 80), files: Number(e.files) || 0 })),
     ]);
   else return Response.json({ error: "Unknown event" }, { status: 400 });
   // heard one way or the other

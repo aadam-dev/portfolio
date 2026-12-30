@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { generateVAPIDKeys, sendNotification } from "web-push";
 import { db, type Db } from "@/db";
 import { notices, pushDevices, settings, type NoticeKind } from "@/db/schema";
@@ -38,11 +38,19 @@ export async function unread(store: Db) {
   return r?.n ?? 0;
 }
 
-export const latest = (store: Db) => store.select().from(notices).orderBy(desc(notices.id)).limit(100);
+/** The last 100, and anything older that is still unread, or its number could never clear. */
+export const latest = (store: Db) =>
+  store
+    .select()
+    .from(notices)
+    .where(or(isNull(notices.readAt), inArray(notices.id, store.select({ id: notices.id }).from(notices).orderBy(desc(notices.at), desc(notices.id)).limit(100))))
+    .orderBy(desc(notices.at), desc(notices.id))
+    .limit(1000);
 
-/** Read everything up to and including this one; anything newer stays unread. */
-export async function readUpTo(store: Db, id: number) {
-  await store.update(notices).set({ readAt: sql`now()` }).where(and(lte(notices.id, id), isNull(notices.readAt)));
+/** Read only the notices that were on the page. Older unread rows stay unread. */
+export async function readIds(store: Db, ids: number[]) {
+  const clean = ids.filter((id) => Number.isSafeInteger(id) && id > 0);
+  if (clean.length) await store.update(notices).set({ readAt: sql`now()` }).where(and(inArray(notices.id, clean), isNull(notices.readAt)));
   return unread(store);
 }
 
@@ -86,8 +94,11 @@ export async function push(store: Db, to: Device[], n: { id?: number; title: str
   return sent;
 }
 
-/** Keep a notification and push it. Never throws: whatever caused it has already happened. */
-export async function notify(n: { kind: NoticeKind; site?: Site; title: string; body?: string; href: string; tag?: string }): Promise<boolean> {
+/**
+ * Keep a notification and push it. Never throws: whatever caused it has already happened.
+ * `once`: a second one with the same tag changes nothing. Answers whether it is kept.
+ */
+export async function notify(n: { kind: NoticeKind; site?: Site; title: string; body?: string; href: string; tag?: string; once?: boolean }): Promise<boolean> {
   try {
     const store = await db();
     if (!store) return false;
@@ -103,12 +114,12 @@ export async function notify(n: { kind: NoticeKind; site?: Site; title: string; 
       if ((r?.n ?? 0) >= VISIT_CAP * (quiet ? 1 : 2)) return false;
     }
     const insert = store.insert(notices).values(row);
-    const [made] = await (quiet
+    const [made] = await (quiet || n.once
       ? insert.onConflictDoNothing()
       : // fresh news about the same thing: one line, newest again and unread again
-        insert.onConflictDoUpdate({ target: notices.tag, set: { id: sql`excluded.id`, at: sql`now()`, kind: row.kind, title: row.title, body: row.body, href: row.href, readAt: null } })
+        insert.onConflictDoUpdate({ target: notices.tag, set: { at: sql`now()`, kind: row.kind, title: row.title, body: row.body, href: row.href, readAt: null } })
     ).returning({ id: notices.id });
-    if (!made) return false;
+    if (!made) return !!n.once; // already told
     const to = await store.select().from(pushDevices).where(eq(pushDevices.epoch, await epoch()));
     await push(store, to, { id: made.id, title: row.title, body: row.body, tag: n.tag, quiet });
     return true;

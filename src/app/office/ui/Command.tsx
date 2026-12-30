@@ -155,6 +155,7 @@ function Palette() {
                 if (!busy) entries[cur]?.run();
               } else if (e.key === "Escape") {
                 e.preventDefault();
+                e.stopPropagation();
                 if (mode) setMode(null);
                 else command.close();
               } else if (e.key === "Backspace" && mode && !q) setMode(null);

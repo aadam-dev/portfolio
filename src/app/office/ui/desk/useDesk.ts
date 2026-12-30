@@ -203,13 +203,18 @@ export function useDesk(serverNotes: DeskNote[], initial: DeskLayout) {
       void idOf(uid, n).then((id) => {
         if (!id) return;
         setGone((g) => [...g, id]);
-        void saveNote({ id, text: n.text, desk: { ...n.desk, archived: true } });
+        const archived = saveNote({ id, text: n.text, desk: { ...n.desk, archived: true } });
         toast("Note archived. It stays under Life, Notes.", {
           label: "Undo",
           run: () => {
             setGone((g) => g.filter((x) => x !== id));
             setNotes([...notesRef.current, { ...n, id }]);
-            void saveNote({ id, desk: { ...n.desk, archived: false } });
+            // after the archive save, and with the note as it is by then: it may have been moved or archived again
+            const back = () => {
+              const now = notesRef.current.find((x) => x.uid === uid);
+              return now && saveNote({ id, desk: { ...now.desk, archived: false } });
+            };
+            void archived.then(back, back).catch(() => toast("That note did not save. Check the connection."));
           },
         });
       });

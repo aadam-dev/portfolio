@@ -88,6 +88,7 @@ export async function start(key: string | null) {
 export async function turnOn(key: string): Promise<string | null> {
   // asked first, straight from the press: iPhones refuse it any later
   const said = await Notification.requestPermission();
+  await forgetting; // sign-out cleanup must finish before a new subscription is saved
   let problem: string | null = null;
   if (said !== "granted") problem = "This device didn't allow notifications. You can change that in its settings for the Office.";
   else

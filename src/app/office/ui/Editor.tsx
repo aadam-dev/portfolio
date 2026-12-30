@@ -59,23 +59,28 @@ function Body({ row, projects, onClose, flushRef }: { row: Row; projects: { id: 
   }, [row.id]);
   useEffect(loadHistory, [loadHistory]);
 
-  const save = useCallback(async () => {
-    if (timer.current != null) window.clearTimeout(timer.current);
-    timer.current = null;
-    const d = latest.current;
-    const json = JSON.stringify(d);
-    if (json === saved.current.json) return;
-    setSync("saving");
-    try {
-      const moved = d.status !== saved.current.status;
-      if (kind === "lead" && moved) await leadStage(row.id, d.status);
-      await saveItem({ id: row.id, kind, title: d.title, status: d.status, due: d.due, projectId: d.projectId, priority: d.priority, data: d.data });
-      saved.current = { json, status: d.status };
-      setSync(JSON.stringify(latest.current) === json ? "saved" : "waiting");
-      if (moved) loadHistory();
-    } catch {
-      setSync("failed");
-    }
+  const saving = useRef(Promise.resolve());
+  const save = useCallback(() => {
+    const run = async () => {
+      if (timer.current != null) window.clearTimeout(timer.current);
+      timer.current = null;
+      const d = latest.current;
+      const json = JSON.stringify(d);
+      if (json === saved.current.json) return;
+      setSync("saving");
+      try {
+        const moved = d.status !== saved.current.status;
+        if (kind === "lead" && moved) await leadStage(row.id, d.status);
+        await saveItem({ id: row.id, kind, title: d.title, status: d.status, due: d.due, projectId: d.projectId, priority: d.priority, data: d.data });
+        saved.current = { json, status: d.status };
+        setSync(JSON.stringify(latest.current) === json ? "saved" : "waiting");
+        if (moved) loadHistory();
+      } catch {
+        setSync("failed");
+      }
+    };
+    saving.current = saving.current.then(run, run);
+    return saving.current;
   }, [kind, row.id, loadHistory]);
 
   useEffect(() => {

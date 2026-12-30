@@ -611,7 +611,8 @@ html.pl-seen .preloader {
 }
 
 /* The Rising A (components/site/Mark.tsx): bars grow from their foot, one after another */
-[data-mark] rect {
+[data-mark] rect,
+[data-mark] .mark-bar {
   transform-box: fill-box;
   transform-origin: 50% 100%;
 }
@@ -630,9 +631,10 @@ html.pl-seen .preloader {
     transform: scaleY(0.3);
   }
 }
-[data-mark="rise"] rect {
+[data-mark="rise"] .mark-bar {
   animation: mark-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) calc(0.15s + var(--i) * 0.11s) backwards;
 }
+/* hover replay lives on the bar itself, so leaving hover does not restart mark-rise */
 .group:focus-visible [data-mark="rise"] rect {
   animation: mark-again 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 0.08s);
 }
@@ -641,15 +643,17 @@ html.pl-seen .preloader {
     animation: mark-again 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 0.08s);
   }
 }
-[data-mark="busy"] rect {
+[data-mark="busy"] rect,
+[data-mark="busy"] .mark-bar {
   animation: mark-busy 0.9s ease-in-out calc(var(--i) * 0.14s) infinite;
 }
 /* each bar takes its third of the way */
-[data-mark="level"] rect {
+[data-mark="level"] .mark-bar {
   transform: scaleY(clamp(0.06, calc(var(--level) * 3 - var(--i)), 1));
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-mark] rect {
+  [data-mark] rect,
+  [data-mark] .mark-bar {
     animation: none !important;
   }
 }

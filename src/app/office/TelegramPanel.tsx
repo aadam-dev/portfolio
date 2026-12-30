@@ -77,7 +77,9 @@ export default function TelegramPanel({ token, chat, fromEnv }: { token: boolean
 
 /** Signing in marks this browser as yours (scout-ignore), so your own visits never alert. */
 export function OwnerMark() {
-  useEffect(() => setIgnored(true), []);
+  useEffect(() => {
+    void setIgnored(true);
+  }, []);
   return null;
 }
 
@@ -103,8 +105,9 @@ export function ThisBrowser() {
             type="button"
             className="btn btn-line !h-11 !px-4 !text-[13px]"
             onClick={() => {
-              setIgnored(!ignored);
-              setState(!ignored);
+              const next = !ignored;
+              setState(next);
+              void setIgnored(next).then(() => setState(isIgnored()));
             }}
           >
             {ignored ? "Count it again" : "Stop counting this browser"}
