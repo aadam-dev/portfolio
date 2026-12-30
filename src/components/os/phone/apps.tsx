@@ -1,5 +1,6 @@
 "use client";
 
+import Mark from "@/components/site/Mark";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -243,7 +244,7 @@ export function ContactsPhone() {
   ];
   return (
     <div className="p-4 text-center">
-      <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-gradient-to-b from-[#ff8a5c] to-[#c2410c] text-[38px] font-semibold text-white">A</span>
+      <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[#121110] text-[#f2eee6]"><Mark size={62} accent="#ff5b1f" /></span>
       <p className="mt-3 text-[26px] font-semibold">Aadam</p>
       <p className="text-[14px] text-white/60">{t.role}</p>
       <div className="mt-4 flex justify-center gap-3 text-[12px]">

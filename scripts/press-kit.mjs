@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import sharp from "sharp";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const out = path.join(root, "public", "press");
@@ -11,9 +12,13 @@ const base = process.argv[2] ?? "http://localhost:3100";
 const press = JSON.parse(fs.readFileSync(path.join(root, "src/lib/press.json"), "utf8"));
 fs.mkdirSync(out, { recursive: true });
 
+// outlined, so it looks the same without the font
+const { large, word } = JSON.parse(fs.readFileSync(path.join(root, "src/lib/mark.json"), "utf8"));
+const mark = `<path d="${large.legs}" fill="none" stroke="#121110" stroke-width="${large.weight}" stroke-miterlimit="10"/>${large.bars.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e2480f"/>`).join("")}`;
+fs.writeFileSync(path.join(out, "aadam-mark.svg"), `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">${mark}</svg>\n`);
 fs.writeFileSync(
   path.join(out, "aadam-logo.svg"),
-  `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 720 180"><circle cx="60" cy="96" r="22" fill="#22c55e"/><text x="110" y="132" font-family="Archivo, Inter, Helvetica, Arial, sans-serif" font-size="128" letter-spacing="-4" fill="#121110">Aadam</text></svg>\n`,
+  `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 ${word.width * 1.28 + 168} 180"><g transform="translate(8 20) scale(2.1)">${mark}</g><path transform="translate(158 138) scale(1.28)" fill="#121110" d="${word.path}"/></svg>\n`,
 );
 fs.writeFileSync(path.join(out, "bio-short.txt"), press.short + "\n");
 fs.writeFileSync(path.join(out, "bio-long.txt"), press.long + "\n");
@@ -26,11 +31,9 @@ try {
 } catch {
   ({ chromium } = require(path.join(execFileSync("npm", ["root", "-g"]).toString().trim(), "playwright")));
 }
-const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1400, height: 600 }, deviceScaleFactor: 2 });
-await page.goto(`${base}/press/logo`, { waitUntil: "networkidle" });
-await page.evaluate(() => (document.body.style.background = "transparent"));
-await page.locator("#logo").screenshot({ path: path.join(out, "aadam-logo.png"), omitBackground: true });
+// Playwright's own browser, or the Chrome already on this computer
+const browser = await chromium.launch().catch(() => chromium.launch({ channel: "chrome" }));
+await sharp(path.join(out, "aadam-logo.svg"), { density: 288 }).png().toFile(path.join(out, "aadam-logo.png"));
 const doc = await browser.newPage();
 await doc.goto(`${base}/press/one-pager`, { waitUntil: "networkidle" });
 await doc.pdf({ path: path.join(out, "aadam-one-pager.pdf"), format: "A4", printBackground: true, margin: { top: "0", bottom: "0", left: "0", right: "0" } });
@@ -38,5 +41,5 @@ await browser.close();
 
 const zip = path.join(out, "aadam-press-kit.zip");
 fs.rmSync(zip, { force: true });
-execFileSync("zip", ["-j", "-q", zip, ...["aadam-logo.svg", "aadam-logo.png", "aadam-one-pager.pdf", "bio-short.txt", "bio-long.txt", "colours.txt"].map((f) => path.join(out, f))]);
+execFileSync("zip", ["-j", "-q", zip, ...["aadam-logo.svg", "aadam-mark.svg", "aadam-logo.png", "aadam-one-pager.pdf", "bio-short.txt", "bio-long.txt", "colours.txt"].map((f) => path.join(out, f))]);
 for (const f of fs.readdirSync(out)) console.log(f, (fs.statSync(path.join(out, f)).size / 1024).toFixed(0), "KB");

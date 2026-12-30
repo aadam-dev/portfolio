@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { geolocation, ipAddress, waitUntil } from "@vercel/functions";
 import { isbot } from "isbot";
 import { db } from "@/db";
+import { IGNORE_KEY } from "@/lib/ignore";
 import { cleanPath, siteOf } from "@/lib/office/sites";
 import { record, type TrackInput } from "@/lib/office/visits";
 
@@ -35,6 +36,8 @@ const ok = () => new NextResponse(null, { status: 204 });
 /** Visitor beacons, from this site and its subdomains. Stored only on Vercel deployments (or with TRACK_LOCAL=1 for testing). */
 export async function POST(request: Request) {
   if (!process.env.VERCEL && process.env.TRACK_LOCAL !== "1") return ok();
+  // the owner's own browser, whatever the page thought
+  if (request.headers.get("cookie")?.split("; ").includes(`${IGNORE_KEY}=1`)) return ok();
   const origin = new URL(request.url).origin;
   const site = siteOf(request.headers.get("origin"), origin, !process.env.VERCEL);
   if (!site) return ok();

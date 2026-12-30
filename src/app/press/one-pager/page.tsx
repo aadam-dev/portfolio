@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Mark from "@/components/site/Mark";
 import press from "@/lib/press.json";
 
 export const metadata: Metadata = { title: "Press one-pager", robots: { index: false, follow: false } };
@@ -8,7 +9,7 @@ export default function OnePager() {
   return (
     <main className="theme-fixed mx-auto min-h-screen max-w-[794px] bg-[#ece8df] p-12 text-[#121110]" style={{ fontFamily: "var(--font-inter), system-ui, sans-serif" }}>
       <header className="flex items-center gap-3">
-        <span className="inline-block h-3 w-3 rounded-full" style={{ background: "#22c55e" }} />
+        <Mark size={48} still accent="#e2480f" />
         <span className="font-display text-[44px] leading-none" style={{ letterSpacing: "-0.03em" }}>
           {press.name}
         </span>

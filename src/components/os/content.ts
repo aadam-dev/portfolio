@@ -247,6 +247,7 @@ export const PRESS_FILES = [
   { name: "aadam-one-pager.pdf", href: "/press/aadam-one-pager.pdf", kind: "pdf" as FileKind, note: "Bio, work, facts, colours" },
   { name: "aadam-logo.svg", href: "/press/aadam-logo.svg", kind: "image" as FileKind, note: "Wordmark, vector" },
   { name: "aadam-logo.png", href: "/press/aadam-logo.png", kind: "image" as FileKind, note: "Wordmark, transparent PNG" },
+  { name: "aadam-mark.svg", href: "/press/aadam-mark.svg", kind: "image" as FileKind, note: "The mark alone, vector" },
   { name: "bio-short.txt", href: "/press/bio-short.txt", kind: "text" as FileKind, note: "One paragraph" },
   { name: "bio-long.txt", href: "/press/bio-long.txt", kind: "text" as FileKind, note: "The full story" },
   { name: "colours.txt", href: "/press/colours.txt", kind: "text" as FileKind, note: "Hex values" },

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import Mark from "./Mark";
 import { EASE_IN_OUT } from "@/lib/motion";
 import { currentProgress, isReporting } from "@/lib/loadProgress";
 
@@ -18,6 +19,7 @@ export default function Preloader() {
   const reduce = useReducedMotion();
   const [show, setShow] = useState(true);
   const countRef = useRef<HTMLSpanElement>(null);
+  const markRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     let seen = false;
@@ -47,6 +49,7 @@ export default function Preloader() {
       const target = isReporting() ? Math.min(timeP, 0.15 + currentProgress() * 0.85) : timeP;
       shown += (target - shown) * 0.12;
       if (countRef.current) countRef.current.textContent = String(Math.round(shown * 100)).padStart(3, "0");
+      markRef.current?.querySelector("svg")?.style.setProperty("--level", shown.toFixed(3));
       const ready = elapsed >= MIN_MS && (!isReporting() || currentProgress() >= 1);
       if ((ready && shown > 0.985) || elapsed > MAX_MS) {
         if (countRef.current) countRef.current.textContent = "100";
@@ -68,6 +71,10 @@ export default function Preloader() {
           exit={{ clipPath: "inset(0 0 100% 0)" }}
           transition={{ duration: 0.85, ease: EASE_IN_OUT }}
         >
+          {/* the bars rise with what has really loaded */}
+          <span ref={markRef} className="pl-mark mr-[0.18em] text-[var(--foreground)]" style={{ fontSize: "clamp(2.4rem, 7vw, 5rem)" }}>
+            <Mark size={72} level={0} className="h-[1em] w-[1em]" />
+          </span>
           <div className="overflow-hidden">
             {/* CSS keyframe, so the word rises before any JavaScript has loaded */}
             <p

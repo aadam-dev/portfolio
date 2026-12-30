@@ -8,6 +8,7 @@ import { ExternalLink, LogOut, Moon, MoreHorizontal, PanelLeftClose, PanelLeftOp
 import { logout } from "../actions";
 import { command } from "./Command";
 import { AREAS, whereAmI, type Area } from "./links";
+import Mark from "@/components/site/Mark";
 import Sheet from "./Sheet";
 import { useLook } from "./Shell";
 import { useUnread } from "./alerts/device";
@@ -73,8 +74,8 @@ export default function Nav({ live, counts }: { live: number; counts: Counts }) 
   return (
     <>
       <nav aria-label="Areas" className="fixed inset-y-0 left-0 z-40 hidden w-[76px] flex-col items-center py-3 md:flex">
-        <Link href="/office" aria-label="Office, home" className="mb-3 grid h-11 w-11 place-items-center">
-          <span className="grid h-9 w-9 place-items-center rounded-[12px] bg-[var(--accent)] text-[15px] font-bold text-[var(--on-accent)]">A</span>
+        <Link href="/office" aria-label="Office, home" className="group mb-3 grid h-11 w-11 place-items-center">
+          <span className="grid h-9 w-9 place-items-center rounded-[12px] bg-[#121110] text-[#f2eee6]"><Mark size={24} accent="#ff5b1f" /></span>
         </Link>
         <ul className="flex flex-col gap-1">
           {AREAS.filter((a) => !a.foot).map(railArea)}

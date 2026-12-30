@@ -610,6 +610,50 @@ html.pl-seen .preloader {
   animation: pl-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
 }
 
+/* The Rising A (components/site/Mark.tsx): bars grow from their foot, one after another */
+[data-mark] rect {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+@keyframes mark-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes mark-again {
+  35% {
+    transform: scaleY(0.2);
+  }
+}
+@keyframes mark-busy {
+  50% {
+    transform: scaleY(0.3);
+  }
+}
+[data-mark="rise"] rect {
+  animation: mark-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) calc(0.15s + var(--i) * 0.11s) backwards;
+}
+.group:focus-visible [data-mark="rise"] rect {
+  animation: mark-again 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 0.08s);
+}
+@media (hover: hover) {
+  .group:hover [data-mark="rise"] rect {
+    animation: mark-again 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 0.08s);
+  }
+}
+[data-mark="busy"] rect {
+  animation: mark-busy 0.9s ease-in-out calc(var(--i) * 0.14s) infinite;
+}
+/* each bar takes its third of the way */
+[data-mark="level"] rect {
+  transform: scaleY(clamp(0.06, calc(var(--level) * 3 - var(--i)), 1));
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-mark] rect {
+    animation: none !important;
+  }
+}
+
 /* Work map pins (MapLibre DOM markers) */
 .map-pin {
   display: flex;

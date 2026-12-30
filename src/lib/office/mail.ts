@@ -49,7 +49,7 @@ export function layout(o: { title: string; intro?: string; rows?: [string, strin
     .join("");
   const html = `<!doctype html><html><body style="margin:0;background:#ece8df;font-family:-apple-system,Segoe UI,Inter,Arial,sans-serif">
 <div style="max-width:560px;margin:0 auto;padding:28px 20px">
-  <p style="margin:0 0 18px;font-size:15px;font-weight:700;color:#121110"><span style="display:inline-block;width:8px;height:8px;border-radius:8px;background:#ff5b1f;margin-right:8px"></span>Aadam</p>
+  <p style="margin:0 0 18px;font-size:15px;font-weight:700;color:#121110"><img src="https://aadambuilds.dev/office-app/mark-64.png" alt="" width="24" height="24" style="vertical-align:-6px;margin-right:8px">Aadam</p>
   <div style="background:#f7f4ee;border:1px solid #ddd6ca;border-radius:14px;padding:22px">
     <h1 style="margin:0 0 6px;font-size:20px;line-height:1.25;color:#121110">${esc(o.title)}</h1>
     ${o.intro ? `<p style="margin:0 0 14px;color:#4a463f;font-size:14px;line-height:1.5">${esc(o.intro)}</p>` : ""}

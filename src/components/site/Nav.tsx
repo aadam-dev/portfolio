@@ -6,6 +6,7 @@ import { Menu, X, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import Mark from "./Mark";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { NavThemeToggle } from "@/components/fieldkit/ThemeSwitch";
 
@@ -69,10 +70,7 @@ export default function Nav() {
             className="hit group inline-flex items-center gap-2 py-2"
             aria-label="Aadam · home"
           >
-            <span className="relative inline-flex w-2 h-2">
-              <span className="ping-soft absolute inline-flex w-full h-full rounded-full bg-[var(--success)]" />
-              <span className="relative inline-flex w-2 h-2 rounded-full bg-[var(--success)] shadow-[0_0_10px_var(--success)]" />
-            </span>
+            <Mark size={26} className="text-white" />
             <span
               className="font-display text-[22px] leading-none text-white"
               style={{ letterSpacing: "-0.02em" }}
@@ -168,10 +166,8 @@ export default function Nav() {
               className="relative h-full flex flex-col px-6 pt-6 pb-10"
             >
               <div className="flex items-center justify-between">
-                <span
-                  className="font-display text-[22px] text-white"
-                  style={{ letterSpacing: "-0.02em" }}
-                >
+                <span className="inline-flex items-center gap-2 font-display text-[22px] text-white" style={{ letterSpacing: "-0.02em" }}>
+                  <Mark size={26} />
                   Aadam
                 </span>
                 <button

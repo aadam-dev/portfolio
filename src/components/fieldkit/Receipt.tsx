@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import Mark from "@/components/site/Mark";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 export interface Paper {
@@ -69,6 +70,9 @@ export default function Receipt({ paper, onTear }: { paper: Paper | null; onTear
                   {f}
                 </span>
               ))}
+              <span className="mt-2 flex items-center justify-center gap-1 text-[8px]">
+                <Mark size={14} still accent="currentColor" /> system by Aadam
+              </span>
               <span className="block text-center opacity-40 mt-1.5 text-[7.5px] tracking-[0.18em] uppercase">tap to tear</span>
             </button>
           </motion.div>
