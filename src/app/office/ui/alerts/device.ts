@@ -92,6 +92,7 @@ export async function turnOn(key: string): Promise<string | null> {
   if (said !== "granted") problem = "This device didn't allow notifications. You can change that in its settings for the Office.";
   else
     try {
+      await forgetting;
       if (await register(key)) remember(true);
       else problem = "This device couldn't be saved. Try again.";
     } catch {

@@ -13,31 +13,33 @@ export function LiveAlerts({ unread, pushKey, session }: { unread: number; pushK
   // again after a new sign-in code, which cuts off every device until it is saved anew
   useEffect(() => void start(pushKey), [pushKey, session]);
   useEffect(() => {
-    let heard = 0;
-    const show = (n: number, arriving = false) => {
-      setUnread(n, arriving);
-      if (n && onList) router.refresh();
-    };
-    const ask = async () => {
-      if (document.visibilityState !== "visible") return;
-      const before = heard;
+    let asked = 0;
+    let shown = 0;
+    const ask = async (arriving = false) => {
+      const request = ++asked;
       const r = await fetch("/office/alerts/count").catch(() => null);
       if (!r?.ok) return;
       const { n } = await r.json();
-      // news that came in meanwhile knows better
-      if (heard === before) show(n);
+      if (request <= shown) return;
+      shown = request;
+      // An older response must not dismiss a notification while its count is pending.
+      setUnread(n, arriving || request < asked);
+      if (n && onList) router.refresh();
+    };
+    const poll = () => {
+      if (document.visibilityState === "visible") void ask();
     };
     const told = (e: MessageEvent) => {
-      if (e.data?.type !== "office-unread") return;
-      heard += 1;
-      show(Number(e.data.unread) || 0, true);
+      // Push snapshots can arrive out of order; read the current count instead.
+      if (e.data?.type === "office-unread") void ask(true);
     };
-    const every = window.setInterval(ask, 60_000);
-    document.addEventListener("visibilitychange", ask);
+    const every = window.setInterval(poll, 60_000);
+    document.addEventListener("visibilitychange", poll);
     navigator.serviceWorker?.addEventListener("message", told);
     return () => {
+      shown = asked;
       window.clearInterval(every);
-      document.removeEventListener("visibilitychange", ask);
+      document.removeEventListener("visibilitychange", poll);
       navigator.serviceWorker?.removeEventListener("message", told);
     };
   }, [onList, router]);
