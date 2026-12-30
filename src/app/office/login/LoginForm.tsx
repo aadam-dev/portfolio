@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ArrowRight, Delete } from "lucide-react";
+import { RisingBars } from "@/components/site/Mark";
 import { login } from "../actions";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"];
@@ -67,7 +68,11 @@ export default function LoginForm() {
         )}
       </div>
       <button type="submit" disabled={pending || code.length < 4} className="btn btn-solid w-full mt-4 !h-12">
-        {pending ? "Checking…" : (
+        {pending ? (
+          <>
+            Checking <RisingBars />
+          </>
+        ) : (
           <>
             Sign in <ArrowRight className="w-4 h-4" />
           </>

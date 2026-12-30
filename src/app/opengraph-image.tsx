@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import mark from "@/lib/mark.json";
 
 export const runtime = "edge";
 
@@ -34,15 +35,12 @@ export default function OG() {
             color: "rgba(242,242,245,0.5)",
           }}
         >
-          <span
-            style={{
-              width: 10,
-              height: 10,
-              borderRadius: 999,
-              background: "#4ade80",
-              boxShadow: "0 0 14px #4ade80",
-            }}
-          />
+          <svg width="56" height="56" viewBox="0 0 64 64">
+            <path d={mark.large.legs} fill="none" stroke="#F2EEE6" strokeWidth={mark.large.weight} strokeMiterlimit={10} />
+            {mark.large.bars.map(([x, y, w, h]) => (
+              <rect key={x} x={x} y={y} width={w} height={h} fill="#FF5B1F" />
+            ))}
+          </svg>
           AADAM · STUDIO
         </div>
 

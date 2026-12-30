@@ -1,8 +1,9 @@
 "use client";
 
+import { RisingBars } from "./Mark";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowUpRight, Loader2 } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { visitSession } from "@/components/site/Tracker";
 import { useTranslations } from "next-intl";
 import { EASE_OUT } from "@/lib/motion";
@@ -138,7 +139,7 @@ export default function InquiryForm() {
         >
           {status === "sending" ? (
             <>
-              {t("sending")} <Loader2 className="w-4 h-4 animate-spin" />
+              {t("sending")} <RisingBars />
             </>
           ) : (
             <>

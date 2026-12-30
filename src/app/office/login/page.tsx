@@ -3,6 +3,7 @@ import { Lock } from "lucide-react";
 import { signedIn } from "@/lib/office/auth";
 import { look } from "@/lib/office/look";
 import { SignedOut } from "../ui/alerts/Live";
+import Mark from "@/components/site/Mark";
 import LoginForm from "./LoginForm";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export default async function Login() {
       <div className="relative w-full max-w-[380px]">
         <div className="rounded-[28px] bg-[var(--o-panel)] p-2 shadow-[var(--o-shadow-3)]">
           <div className="flex items-center gap-3.5 px-4 pb-5 pt-4">
-            <span className="grid h-10 w-10 place-items-center rounded-[12px] bg-[var(--accent)] text-[16px] font-bold text-[var(--on-accent)]">A</span>
+            <span className="grid h-10 w-10 place-items-center rounded-[12px] bg-[#121110] text-[#f2eee6]"><Mark size={28} accent="#ff5b1f" /></span>
             <div>
               <h1 className="text-[28px] font-normal leading-none tracking-[-0.035em]">Office</h1>
               <p className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-[var(--ink-3)]">

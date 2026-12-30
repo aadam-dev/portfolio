@@ -154,7 +154,8 @@ Tracking only runs on Vercel deployments and respects Do Not Track and Global Pr
 - Each app has `src/lib/visit.ts` (the two copies differ only in `HOST`). Call `track("name", "detail")`, or put `data-visit="name"` on a button or video. Give each new name plain words in `LABELS` in `src/lib/office/visits.ts`.
 - Never recorded: private houses (`/h/...`), judging and signing keys, certificate codes, record ids, anything typed. These are cut in the browser and again on the server.
 - SCOS allows `https://aadambuilds.dev` in its content security policy for this.
-- `scout-ignore` is kept per address, so open `/?scout-ignore=1` on each subdomain too (links in Office → Settings → This browser).
+- One step covers every subdomain: opening the Office, or `aadambuilds.dev/?scout-ignore=1`, has `/api/ignore` set a `scout-ignore` cookie for `.aadambuilds.dev` (400 days, renewed on each Office visit), which homes and scos read. Each browser still needs it once, and on an iPhone the Office app and Safari are two.
+- The logo is the Rising A: `src/lib/mark.json` holds the drawing, `components/site/Mark.tsx` the moving version. After changing it, run `node scripts/icons.mjs` and `node scripts/press-kit.mjs`.
 - Telegram: subdomain updates name the site and add `#homes` or `#scos`, each with its own 30 an hour. The digest has a Subdomains part. On SCOS, returning or staying is not notable, because members do both.
 - Another subdomain: add it to `SITES`, `SUBDOMAINS`, `cleanPath`, `SCOPES` and `SITE_ROW`, then copy `visit.ts`.
 
