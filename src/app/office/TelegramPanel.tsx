@@ -81,9 +81,12 @@ export function OwnerMark() {
   return null;
 }
 
+const OPT_OUT = "https://aadambuilds.dev/?scout-ignore=1";
+
 /** Whether this browser is counted, with a switch, and how to do the same on other devices. */
 export function ThisBrowser() {
   const [ignored, setState] = useState<boolean | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
   useEffect(() => {
     const t = window.setTimeout(() => setState(isIgnored()), 0);
     return () => window.clearTimeout(t);
@@ -109,16 +112,22 @@ export function ThisBrowser() {
         )}
       </div>
       <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--ink-3)]">
-        On your other devices, open <code className="text-[var(--ink-2)]">aadambuilds.dev/?scout-ignore=1</code> once, or run{" "}
-        <code className="text-[var(--ink-2)]">localStorage.setItem(&quot;scout-ignore&quot;,&quot;1&quot;)</code> in the console. The same key silences the Scout tracker.
+        Opening the Office leaves this browser out on aadambuilds.dev, homes and scos. Other browsers keep their own list, and on an iPhone the Office app and Safari count as two. Open this link once in each:
       </p>
-      <p className="mt-4 text-[12.5px] leading-relaxed text-[var(--ink-3)]">Each subdomain keeps its own switch. Open these once on every device you use:</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {["homes.aadambuilds.dev", "scos.aadambuilds.dev"].map((h) => (
-          <a key={h} href={`https://${h}/?scout-ignore=1`} target="_blank" rel="noreferrer" className="btn btn-line !h-11 !px-4 !text-[13px]">
-            Stop counting me on {h.split(".")[0]}
-          </a>
-        ))}
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <code className="text-[12.5px] text-[var(--ink-2)]">{OPT_OUT.replace("https://", "")}</code>
+        <button
+          type="button"
+          className="btn btn-line !h-11 !px-4 !text-[13px]"
+          onClick={() =>
+            navigator.clipboard.writeText(OPT_OUT).then(
+              () => setCopied("Copied"),
+              () => setCopied("Couldn't copy"),
+            )
+          }
+        >
+          <span aria-live="polite">{copied ?? "Copy link"}</span>
+        </button>
       </div>
     </>
   );

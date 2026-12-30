@@ -1,5 +1,6 @@
 "use client";
 
+import { isIgnored } from "@/lib/ignore";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
@@ -7,7 +8,7 @@ import { useEffect } from "react";
  * Sends page views to Scout, my separate visit bot (NEXT_PUBLIC_SCOUT_URL), alongside the
  * site's own tracker. Production only. It skips the Office, honours Do Not Track and Global
  * Privacy Control, and sends the path without its query string (UTM tags are sent on their own).
- * To leave out your own visits: localStorage.setItem("scout-ignore", "1").
+ * Your own browsers are left out: see src/lib/ignore.ts.
  */
 export default function VisitTracker() {
   const pathname = usePathname();
@@ -19,7 +20,7 @@ export default function VisitTracker() {
     const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
     if (nav.doNotTrack === "1" || nav.globalPrivacyControl) return;
     try {
-      if (localStorage.getItem("scout-ignore") === "1") return;
+      if (isIgnored()) return;
     } catch {
       // storage blocked: carry on
     }

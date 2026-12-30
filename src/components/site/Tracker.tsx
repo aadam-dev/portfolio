@@ -106,7 +106,7 @@ export default function Tracker() {
   const path = usePathname();
   const [toast, setToast] = useState<string | null>(null);
 
-  // ?scout-ignore=1 (or 0) switches counting off (or on) for this browser: no console needed on a phone
+  // ?scout-ignore=1 (or 0) switches counting off (or on) for this browser, on every subdomain: no console needed on a phone
   useEffect(() => {
     const url = new URL(window.location.href);
     const v = url.searchParams.get(IGNORE_KEY);
