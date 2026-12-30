@@ -5,7 +5,8 @@ import { today } from "@/lib/office/items";
 import { sql } from "drizzle-orm";
 import { sessions } from "@/db/schema";
 import { esc, frame, line, send } from "@/lib/office/telegram";
-import { stats } from "@/lib/office/stats";
+import { SITES } from "@/lib/office/sites";
+import { stats, subdomains } from "@/lib/office/stats";
 import { eventLabel } from "@/lib/office/visits";
 
 export const runtime = "nodejs";
@@ -23,6 +24,7 @@ export async function GET(request: Request) {
   const store = await db();
   if (!store) return NextResponse.json({ ok: false, error: "no_database" }, { status: 503 });
   const s = await stats(store, 24);
+  const subs = await subdomains(store, 24).catch(() => []);
   const region = new Intl.DisplayNames(["en"], { type: "region" });
   const country = (cc: string) => (cc.length === 2 ? (region.of(cc) ?? cc) : cc);
   const origin = new URL(request.url).origin;
@@ -48,6 +50,7 @@ export async function GET(request: Request) {
         line("From", list(s.referrers, (r) => (r === "Unknown" ? "Direct" : r.replace(/^https?:\/\//, "").split("/")[0]))),
         line("Top pages", list(s.pages)),
         line("Played with", list(s.played, (k) => eventLabel(k))),
+        ...(subs.length ? ["", "<b>Subdomains</b>", ...subs.map((x) => line(SITES[x.site].host, `${x.visits} visit${x.visits === 1 ? "" : "s"} from ${x.visitors}${x.did.length ? `. ${list(x.did, (k) => eventLabel(k))}` : ""}`)), ""] : []),
         quiet?.n ? `<i>${quiet.n} visit${quiet.n === 1 ? " was" : "s were"} only counted here, not announced (busy hours, or Telegram not set yet).</i>` : null,
         ...(s.inbox.length ? ["", "<b>Messages</b>", ...s.inbox.map((m) => `• ${esc(m.name)} (${esc(m.contact)}): ${esc(m.body.slice(0, 120))}`)] : []),
         guestsWaiting ? `<b>${guestsWaiting} visitor note${guestsWaiting === 1 ? "" : "s"} or photo${guestsWaiting === 1 ? "" : "s"} waiting for approval</b> (Office → Guests)` : null,

@@ -1,7 +1,8 @@
 import "server-only";
-import { and, desc, eq, gte, inArray, isNotNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, lt, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db";
 import { events, messages, sessions } from "@/db/schema";
+import type { Scope } from "./sites";
 
 export type Range = "24h" | "7d" | "30d";
 export const RANGES: { id: Range; label: string; hours: number; bucket: "hour" | "day" }[] = [
@@ -19,16 +20,24 @@ export interface Point {
   messages: number;
 }
 
-async function totals(db: Db, from: Date, to: Date) {
+/** Sessions in scope. The library is one page of homes: visits that opened it. */
+function within(scope: Scope): SQL {
+  if (scope === "all") return sql`true`;
+  if (scope === "library") return sql`sessions.site = 'homes' and exists (select 1 from events le where le.session_id = sessions.id and le.path = '/library')`;
+  return sql`sessions.site = ${scope}`;
+}
+
+async function totals(db: Db, from: Date, to: Date, scope: Scope) {
   const [s] = await db
     .select({
       visits: sql<number>`count(*)::int`,
       visitors: sql<number>`count(distinct ${sessions.visitorId})::int`,
       seconds: sql<number>`coalesce(avg(${sessions.seconds}), 0)::float`,
       returning: sql<number>`count(*) filter (where ${sessions.returning})::int`,
+      acted: sql<number>`count(*) filter (where exists (select 1 from events ae where ae.session_id = sessions.id and ae.type = 'kit'${scope === "library" ? sql` and ae.path = '/library'` : sql``}))::int`,
     })
     .from(sessions)
-    .where(and(gte(sessions.startedAt, from), lt(sessions.startedAt, to)));
+    .where(and(within(scope), gte(sessions.startedAt, from), lt(sessions.startedAt, to)));
   const [m] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(messages)
@@ -36,8 +45,31 @@ async function totals(db: Db, from: Date, to: Date) {
   return { ...s, messages: m?.n ?? 0 };
 }
 
-/** Everything the back office shows for one range, plus the range before it for the deltas. */
-export async function dashboard(db: Db, range: Range) {
+const SITE_ROW: Scope[] = ["all", "main", "homes", "library", "scos"];
+
+/** Each site side by side for one range, for the row that picks between them. One query: a visit counts in every scope it belongs to. */
+export async function bySite(db: Db, range: Range) {
+  const hours = rangeOf(range).hours;
+  const from = new Date(Date.now() - hours * 3600e3);
+  const before = new Date(from.getTime() - hours * 3600e3);
+  const res = (await db.execute(sql`
+    select scope,
+      count(*) filter (where cur)::int as visits, count(distinct visitor_id) filter (where cur)::int as visitors,
+      count(*) filter (where not cur)::int as before
+    from (
+      select visitor_id, started_at >= ${from} as cur,
+        case when ${within("library")} then array['all', 'homes', 'library'] else array['all', site] end as scopes
+      from sessions where started_at >= ${before}
+    ) v cross join lateral unnest(v.scopes) as scope
+    group by scope
+  `)) as unknown as { rows?: SiteRow[] } | SiteRow[];
+  const rows = Array.isArray(res) ? res : (res.rows ?? []);
+  return SITE_ROW.map((id) => rows.find((r) => r.scope === id) ?? { scope: id, visits: 0, visitors: 0, before: 0 });
+}
+type SiteRow = { scope: Scope; visits: number; visitors: number; before: number };
+
+/** Everything the back office shows for one range and site, plus the range before it for the deltas. */
+export async function dashboard(db: Db, range: Range, scope: Scope = "main") {
   const r = rangeOf(range);
   const now = new Date();
   const from = new Date(now.getTime() - r.hours * 3600e3);
@@ -52,7 +84,7 @@ export async function dashboard(db: Db, range: Range) {
     ),
     s as (
       select date_trunc(${unit}, started_at at time zone 'UTC') as t, count(*)::int as visits, count(distinct visitor_id)::int as visitors, coalesce(avg(seconds), 0)::float as seconds
-      from sessions where started_at >= ${from} group by 1
+      from sessions where started_at >= ${from} and ${within(scope)} group by 1
     ),
     m as (
       select date_trunc(${unit}, at at time zone 'UTC') as t, count(*)::int as messages from messages where at >= ${from} group by 1
@@ -72,7 +104,7 @@ export async function dashboard(db: Db, range: Range) {
     db
       .select({ key: col, n: sql<number>`count(*)::int` })
       .from(sessions)
-      .where(gte(sessions.startedAt, from))
+      .where(and(within(scope), gte(sessions.startedAt, from)))
       .groupBy(col)
       .orderBy(desc(sql`count(*)`))
       .limit(6);
@@ -80,14 +112,15 @@ export async function dashboard(db: Db, range: Range) {
     db
       .select({ key: col, n: sql<number>`count(*)::int` })
       .from(events)
-      .where(and(gte(events.at, from), eq(events.type, type)))
+      .innerJoin(sessions, eq(sessions.id, events.sessionId))
+      .where(and(within(scope), scope === "library" ? eq(events.path, "/library") : undefined, gte(events.at, from), eq(events.type, type)))
       .groupBy(col)
       .orderBy(desc(sql`count(*)`))
       .limit(6);
 
   const [cur, prev, countries, devices, referrers, pages, played, live, located, recent, inbox, unread] = await Promise.all([
-    totals(db, from, now),
-    totals(db, before, from),
+    totals(db, from, now, scope),
+    totals(db, before, from, scope),
     group(sessions.country),
     group(sessions.device),
     group(sessions.referrer),
@@ -96,23 +129,23 @@ export async function dashboard(db: Db, range: Range) {
     db
       .select({ n: sql<number>`count(*)::int` })
       .from(sessions)
-      .where(gte(sessions.lastSeen, new Date(Date.now() - 5 * 60e3))),
+      .where(and(within(scope), gte(sessions.lastSeen, new Date(Date.now() - 5 * 60e3)))),
     db
       .select({ lat: sessions.lat, lng: sessions.lng, city: sessions.city, country: sessions.country, n: sql<number>`count(*)::int` })
       .from(sessions)
-      .where(and(isNotNull(sessions.lat), gte(sessions.startedAt, from)))
+      .where(and(within(scope), isNotNull(sessions.lat), gte(sessions.startedAt, from)))
       .groupBy(sessions.lat, sessions.lng, sessions.city, sessions.country),
-    db.select().from(sessions).orderBy(desc(sessions.startedAt)).limit(40),
+    db.select().from(sessions).where(within(scope)).orderBy(desc(sessions.startedAt)).limit(40),
     db.select().from(messages).orderBy(desc(messages.at)).limit(60),
     db.select({ n: sql<number>`count(*)::int` }).from(messages).where(eq(messages.status, "new")),
   ]);
   const ids = recent.map((s) => s.id);
   const trail = ids.length
     ? await db
-        .select({ sessionId: events.sessionId, type: events.type, path: events.path, name: events.name })
+        .select({ sessionId: events.sessionId, type: events.type, path: events.path, name: events.name, detail: events.detail })
         .from(events)
         .where(inArray(events.sessionId, ids))
-        .orderBy(events.at)
+        .orderBy(events.at, events.id)
     : [];
 
   return { range: r, points, cur, prev, countries, devices, referrers, pages, played, live: live[0]?.n ?? 0, located, recent, trail, inbox, unread: unread[0]?.n ?? 0 };

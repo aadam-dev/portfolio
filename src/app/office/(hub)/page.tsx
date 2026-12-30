@@ -1,4 +1,4 @@
-import { eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { sessions, settings } from "@/db/schema";
 import { cleanLayout, cleanNoteDesk, DESK_KEY, defaultLayout, noteText } from "@/lib/office/desk";
@@ -38,7 +38,7 @@ export default async function Home() {
     store
       .select({ n: sql<number>`count(*)::int` })
       .from(sessions)
-      .where(gte(sessions.lastSeen, fiveMinutesAgo()))
+      .where(and(eq(sessions.site, "main"), gte(sessions.lastSeen, fiveMinutesAgo())))
       .then((r) => r[0]?.n ?? 0)
       .catch(() => 0),
     listItems(store, ["note"]),

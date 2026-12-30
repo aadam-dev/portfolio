@@ -1,4 +1,5 @@
 import { bigint, boolean, customType, date, doublePrecision, index, integer, jsonb, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import type { Site } from "@/lib/office/sites";
 
 /**
  * Keep in step with ./sql.ts, which creates these tables on Supabase.
@@ -19,6 +20,7 @@ export const sessions = pgTable(
   {
     id: text("id").primaryKey(), // random, from the browser (sessionStorage)
     visitorId: text("visitor_id").notNull(),
+    site: text("site").$type<Site>().default("main").notNull(), // see lib/office/sites.ts
     startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
     lastSeen: timestamp("last_seen", { withTimezone: true }).defaultNow().notNull(),
     seconds: integer("seconds").default(0).notNull(),
@@ -40,7 +42,7 @@ export const sessions = pgTable(
     /** The Telegram "new visit" message, so the notable alert can reply under it. */
     tgMsgId: bigint("tg_msg_id", { mode: "number" }),
   },
-  (t) => [index("sessions_started_idx").on(t.startedAt)],
+  (t) => [index("sessions_started_idx").on(t.startedAt), index("sessions_site_idx").on(t.site, t.startedAt)],
 );
 
 export const events = pgTable(

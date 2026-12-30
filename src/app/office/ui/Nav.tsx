@@ -119,7 +119,7 @@ export default function Nav({ live, counts }: { live: number; counts: Counts }) 
             })}
           </ul>
           <Link href="/office/site" className="mt-auto flex h-10 items-center gap-2.5 rounded-xl px-3 text-[12.5px] text-[var(--ink-3)] hover:bg-[var(--o-hover)] hover:text-[var(--foreground)]">
-            <LiveDot live={live} /> {live} on the site now
+            <LiveDot live={live} /> {live} on your sites now
           </Link>
         </nav>
       )}
@@ -176,7 +176,7 @@ export default function Nav({ live, counts }: { live: number; counts: Counts }) 
           </button>
           <div className="mt-2 flex items-center gap-2">
             <Link href="/office/site" onClick={() => setMore(false)} className="flex h-11 flex-1 items-center gap-2.5 rounded-2xl border border-[var(--line)] px-4 text-[13px] text-[var(--ink-2)]">
-              <LiveDot live={live} /> {live} on the site now
+              <LiveDot live={live} /> {live} on your sites now
             </Link>
             <Link href="/" target="_blank" className="o-press grid h-11 w-11 place-items-center rounded-2xl border border-[var(--line)] text-[var(--ink-2)]" aria-label="View site">
               <ExternalLink className="h-4 w-4" aria-hidden />

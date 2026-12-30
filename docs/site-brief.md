@@ -142,6 +142,15 @@ What reaches Telegram (every update opens with "🌐 aadambuilds.dev" and ends w
 
 Tracking only runs on Vercel deployments and respects Do Not Track and Global Privacy Control. `/privacy` explains it to visitors.
 
+**Subdomains.** `homes.aadambuilds.dev` (the front page and `/library`) and `scos.aadambuilds.dev` send the same beacons to `/api/track`. Office → Site has a card for each; picking one scopes the whole page.
+- The site is read from the browser's `Origin` header (`src/lib/office/sites.ts`); any other origin is dropped. Visits carry it in `sessions.site`.
+- Each app has `src/lib/visit.ts` (the two copies differ only in `HOST`). Call `track("name", "detail")`, or put `data-visit="name"` on a button or video. Give each new name plain words in `LABELS` in `src/lib/office/visits.ts`.
+- Never recorded: private houses (`/h/...`), judging and signing keys, certificate codes, record ids, anything typed. These are cut in the browser and again on the server.
+- SCOS allows `https://aadambuilds.dev` in its content security policy for this.
+- `scout-ignore` is kept per address, so open `/?scout-ignore=1` on each subdomain too (links in Office → Settings → This browser).
+- Telegram: subdomain updates name the site and add `#homes` or `#scos`, each with its own 30 an hour. The digest has a Subdomains part. On SCOS, returning or staying is not notable, because members do both.
+- Another subdomain: add it to `SITES`, `SUBDOMAINS`, `cleanPath`, `SCOPES` and `SITE_ROW`, then copy `visit.ts`.
+
 ## 9. Performance budget
 
 - Below the hero: at 4× CPU throttle, under 3% of frames over 33 ms and no long task over 100 ms during scroll (v2 harness).

@@ -9,6 +9,7 @@ create table if not exists visitors (
 create table if not exists sessions (
   id text primary key,
   visitor_id text not null,
+  site text not null default 'main',
   started_at timestamptz not null default now(),
   last_seen timestamptz not null default now(),
   seconds integer not null default 0,
@@ -31,6 +32,8 @@ create table if not exists sessions (
 );
 alter table sessions add column if not exists tg_msg_id bigint;
 alter table sessions add column if not exists ip text;
+alter table sessions add column if not exists site text not null default 'main';
+create index if not exists sessions_site_idx on sessions (site, started_at);
 create index if not exists sessions_started_idx on sessions (started_at);
 
 create table if not exists events (
