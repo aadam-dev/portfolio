@@ -32,7 +32,7 @@ export async function GET(request: Request) {
   const [quiet] = await store
     .select({ n: sql<number>`count(*)::int` })
     .from(sessions)
-    .where(sql`${sessions.startedAt} > now() - interval '24 hours' and ${sessions.tgMsgId} is null`);
+    .where(sql`${sessions.startedAt} > now() - interval '24 hours' and ${sessions.tgMsgId} is null and ${sessions.site} = 'main'`);
   const n = s.totals.sessions;
   // what the Office says needs me today
   const plan = await today(store).catch(() => null);

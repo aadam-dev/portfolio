@@ -13,16 +13,25 @@ export function LiveAlerts({ unread, pushKey, session }: { unread: number; pushK
   // again after a new sign-in code, which cuts off every device until it is saved anew
   useEffect(() => void start(pushKey), [pushKey, session]);
   useEffect(() => {
+    let heard = 0;
     const show = (n: number, arriving = false) => {
       setUnread(n, arriving);
       if (n && onList) router.refresh();
     };
     const ask = async () => {
       if (document.visibilityState !== "visible") return;
+      const before = heard;
       const r = await fetch("/office/alerts/count").catch(() => null);
-      if (r?.ok) show((await r.json()).n);
+      if (!r?.ok) return;
+      const { n } = await r.json();
+      // news that came in meanwhile knows better
+      if (heard === before) show(n);
     };
-    const told = (e: MessageEvent) => e.data?.type === "office-unread" && show(Number(e.data.unread) || 0, true);
+    const told = (e: MessageEvent) => {
+      if (e.data?.type !== "office-unread") return;
+      heard += 1;
+      show(Number(e.data.unread) || 0, true);
+    };
     const every = window.setInterval(ask, 60_000);
     document.addEventListener("visibilitychange", ask);
     navigator.serviceWorker?.addEventListener("message", told);
@@ -51,6 +60,6 @@ export function Seen({ upTo }: { upTo: number }) {
 }
 
 export function SignedOut() {
-  useEffect(() => void forget().catch(() => undefined), []);
+  useEffect(() => void forget(), []);
   return null;
 }

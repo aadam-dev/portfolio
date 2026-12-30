@@ -75,6 +75,7 @@ async function register(key: string) {
 
 /** On every open: the worker is up to date, and alerts switched on here stay on. */
 export async function start(key: string | null) {
+  await forgetting; // a quick sign-in must not lose its alerts to the sign-out before it
   try {
     if ("serviceWorker" in navigator) await navigator.serviceWorker.register("/office-sw.js", { scope: "/office", updateViaCache: "none" });
     if (key && supported() && Notification.permission === "granted" && wanted()) await register(key);
@@ -116,7 +117,9 @@ export async function sendTest() {
 }
 
 /** Signed out: nothing private may keep arriving here. Signing in again brings it back. */
-export async function forget() {
+let forgetting: Promise<void> | undefined;
+export const forget = () => (forgetting = clear().catch(() => undefined));
+async function clear() {
   await (navigator as { clearAppBadge?: () => Promise<void> }).clearAppBadge?.().catch(() => undefined);
   const w = await worker();
   (await w?.getNotifications?.())?.forEach((n) => n.close());
