@@ -1,6 +1,7 @@
 import "server-only";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { SITES, type Site } from "./sites";
 import { sessions, settings } from "@/db/schema";
 
 /**
@@ -11,7 +12,6 @@ import { sessions, settings } from "@/db/schema";
  * when the owner asks /office to look up their chat.
  */
 
-const SITE = "aadambuilds.dev";
 const token = () => process.env.TELEGRAM_BOT_TOKEN?.trim() ?? "";
 // TELEGRAM_API_BASE lets a test point the bot at a local capture server
 const api = (method: string) => `${process.env.TELEGRAM_API_BASE ?? "https://api.telegram.org"}/bot${token()}/${method}`;
@@ -63,15 +63,15 @@ const HEAD: Record<Kind, string> = {
  * One update: the site header, a title, lines of already-escaped HTML, and
  * the hashtags. Kept under Telegram's 4,096 character limit.
  */
-export function frame(kind: Kind, lines: (string | null)[], title?: string) {
-  const head = `🌐 <b>${SITE}</b> · <b>${esc(title ?? HEAD[kind])}</b>`;
+export function frame(kind: Kind, lines: (string | null)[], title?: string, site: Site = "main") {
+  const head = `🌐 <b>${SITES[site].host}</b> · <b>${esc(title ?? HEAD[kind])}</b>`;
   // null lines are skipped; "" is kept as a blank spacer line
   const body = lines
     .filter((l): l is string => l !== null)
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  const tags = `#site #${kind}`;
+  const tags = `#site #${kind}${site === "main" ? "" : ` #${site}`}`;
   const room = 4000 - head.length - tags.length;
   return `${head}\n\n${body.length > room ? `${body.slice(0, room)}…` : body}\n\n${tags}`;
 }
@@ -134,14 +134,14 @@ export async function recentChats() {
 }
 type Chat = { id: number; type: string; title?: string; first_name?: string; last_name?: string; username?: string };
 
-/** New-visit lines in the last hour, to keep a busy hour from flooding the chat. */
+/** New-visit lines for one site in the last hour, to keep a busy hour from flooding the chat. */
 export const VISIT_CAP = 30;
-export async function visitLinesLastHour() {
+export async function visitLinesLastHour(site: Site) {
   const store = await db();
   if (!store) return 0;
   const [r] = await store
     .select({ n: sql<number>`count(*)::int` })
     .from(sessions)
-    .where(sql`${sessions.startedAt} > now() - interval '1 hour' and ${sessions.tgMsgId} is not null`);
+    .where(sql`${sessions.startedAt} > now() - interval '1 hour' and ${sessions.tgMsgId} is not null and ${sessions.site} = ${site}`);
   return r?.n ?? 0;
 }

@@ -115,7 +115,8 @@ async function noteAttemptIn(store: NonNullable<Awaited<ReturnType<typeof db>>>,
   return all?.n ?? 0;
 }
 
-const epoch = async () => (await setting(EPOCH_KEY)) ?? "0";
+/** Changes with the sign-in code, which signs every other device out. */
+export const epoch = async () => (await setting(EPOCH_KEY)) ?? "0";
 
 export async function issue() {
   const exp = String(Date.now() + DAYS * 864e5);

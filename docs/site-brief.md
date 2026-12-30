@@ -140,7 +140,23 @@ What reaches Telegram (every update opens with "🌐 aadambuilds.dev" and ends w
 - **📩 Message / Build brief / Hire brief** `#message`: name, contact, budget, the message, the brief link and the visit behind it; buttons to the inbox, the brief and WhatsApp when the contact is a phone number.
 - **📊 Daily digest** `#digest` at 08:00 Accra (`vercel.json`).
 
+**Office notifications.** The same updates are kept in the Office (Office → Alerts) and pushed to every device that turned them on (Office → Settings → Notifications). The app's icon carries the unread number where the system allows it.
+- `notify()` in `src/lib/office/notify.ts` keeps one line in `notices` and pushes it. Give it a `tag` when later news should replace the line; one visit is one notification.
+- The push keys are made on first use and kept in `settings` (`push_keys`). Deleting that row switches every device off until it opens the Office again.
+- Changing the sign-in code stops pushes to every device until it signs in again. Signing out stops them on that device.
+- The Office is its own app (`public/office.webmanifest`, `public/office-sw.js`), scoped to `/office`; the worker caches nothing. On an iPhone, notifications need the Home Screen icon.
+- Notifications are kept for 90 days, cleared by the daily digest.
+
 Tracking only runs on Vercel deployments and respects Do Not Track and Global Privacy Control. `/privacy` explains it to visitors.
+
+**Subdomains.** `homes.aadambuilds.dev` (the front page and `/library`) and `scos.aadambuilds.dev` send the same beacons to `/api/track`. Office → Site has a card for each; picking one scopes the whole page.
+- The site is read from the browser's `Origin` header (`src/lib/office/sites.ts`); any other origin is dropped. Visits carry it in `sessions.site`.
+- Each app has `src/lib/visit.ts` (the two copies differ only in `HOST`). Call `track("name", "detail")`, or put `data-visit="name"` on a button or video. Give each new name plain words in `LABELS` in `src/lib/office/visits.ts`.
+- Never recorded: private houses (`/h/...`), judging and signing keys, certificate codes, record ids, anything typed. These are cut in the browser and again on the server.
+- SCOS allows `https://aadambuilds.dev` in its content security policy for this.
+- `scout-ignore` is kept per address, so open `/?scout-ignore=1` on each subdomain too (links in Office → Settings → This browser).
+- Telegram: subdomain updates name the site and add `#homes` or `#scos`, each with its own 30 an hour. The digest has a Subdomains part. On SCOS, returning or staying is not notable, because members do both.
+- Another subdomain: add it to `SITES`, `SUBDOMAINS`, `cleanPath`, `SCOPES` and `SITE_ROW`, then copy `visit.ts`.
 
 ## 9. Performance budget
 

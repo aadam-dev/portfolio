@@ -11,6 +11,7 @@ import { createItem, deleteItem, getEvents, logEvent, moveItem, updateItem } fro
 import { cleanLayout, DESK_KEY, noteTitle, type NoteDesk } from "@/lib/office/desk";
 import { AGENCY_NEXT, isKind, KINDS } from "@/lib/office/kinds";
 import { newGrad } from "@/lib/office/seed";
+import { notify } from "@/lib/office/notify";
 import { frame, line, recentChats, saveChat, send } from "@/lib/office/telegram";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -38,6 +39,7 @@ export async function login(_: unknown, form: FormData) {
     const fails = await noteAttempt(ip, false);
     if (fails === SITE_WIDE) {
       await send(frame("test", [`${SITE_WIDE} wrong Office codes in the last hour. Sign-in is paused for an hour.`, line("Last from", ip ?? "unknown")], "🔒 Office sign-in paused")).catch(() => {});
+      await notify({ kind: "security", title: "Office sign-in paused for an hour", body: `${SITE_WIDE} wrong codes in the last hour.`, href: "/office/settings" });
     }
     const left = (lock.triesLeft ?? 5) - 1;
     return { error: left > 0 ? `That code is not right. ${left} ${left === 1 ? "try" : "tries"} left.` : "That code is not right. Sign-in is locked for 15 minutes." };

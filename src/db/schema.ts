@@ -1,4 +1,5 @@
 import { bigint, boolean, customType, date, doublePrecision, index, integer, jsonb, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import type { Site } from "@/lib/office/sites";
 
 /**
  * Keep in step with ./sql.ts, which creates these tables on Supabase.
@@ -19,6 +20,7 @@ export const sessions = pgTable(
   {
     id: text("id").primaryKey(), // random, from the browser (sessionStorage)
     visitorId: text("visitor_id").notNull(),
+    site: text("site").$type<Site>().default("main").notNull(), // see lib/office/sites.ts
     startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
     lastSeen: timestamp("last_seen", { withTimezone: true }).defaultNow().notNull(),
     seconds: integer("seconds").default(0).notNull(),
@@ -40,7 +42,7 @@ export const sessions = pgTable(
     /** The Telegram "new visit" message, so the notable alert can reply under it. */
     tgMsgId: bigint("tg_msg_id", { mode: "number" }),
   },
-  (t) => [index("sessions_started_idx").on(t.startedAt)],
+  (t) => [index("sessions_started_idx").on(t.startedAt), index("sessions_site_idx").on(t.site, t.startedAt)],
 );
 
 export const events = pgTable(
@@ -167,3 +169,27 @@ export const homeLinks = pgTable("home_links", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 export type HomeLink = typeof homeLinks.$inferSelect;
+
+/** The Office's notifications. A tag names what it is about: news about the same thing replaces the old line. */
+export const notices = pgTable("notices", {
+  id: serial("id").primaryKey(),
+  at: timestamp("at", { withTimezone: true }).defaultNow().notNull(),
+  kind: text("kind").$type<NoticeKind>().notNull(),
+  site: text("site").$type<Site>().default("main").notNull(),
+  title: text("title").notNull(),
+  body: text("body").default("").notNull(),
+  href: text("href").default("/office").notNull(),
+  tag: text("tag").unique(),
+  readAt: timestamp("read_at", { withTimezone: true }),
+});
+export type NoticeKind = "visit" | "notable" | "message" | "guest" | "homes" | "digest" | "security";
+
+/** Phones and computers with notifications on. The epoch is the sign-in code's: a new code cuts off older devices. */
+export const pushDevices = pgTable("push_devices", {
+  id: serial("id").primaryKey(),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  epoch: text("epoch").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});

@@ -4,6 +4,8 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import UAParser from "ua-parser-js";
 import type { Db } from "@/db";
 import { events, sessions, visitors, type Session } from "@/db/schema";
+import { SITES, type Site } from "./sites";
+import { notify } from "./notify";
 import { esc, frame, line, send, telegramReady, VISIT_CAP, visitLinesLastHour } from "./telegram";
 
 const salt = () => process.env.TRACK_SALT ?? process.env.SESSION_SECRET ?? "aadam";
@@ -13,9 +15,9 @@ const salt = () => process.env.TRACK_SALT ?? process.env.SESSION_SECRET ?? "aada
  * IP + user agent + day, hashed into a short stable key. The IP itself is
  * stored on the session.
  */
-export function visitorId(o: { vid?: string; ip?: string; ua: string }) {
+export function visitorId(o: { vid?: string; ip?: string; ua: string; site?: Site }) {
   const day = new Date().toISOString().slice(0, 10);
-  const basis = o.vid ? `vid:${o.vid}` : `ip:${o.ip ?? ""}|${o.ua}|${day}`;
+  const basis = o.vid ? `vid:${o.vid}` : `ip:${o.ip ?? ""}|${o.ua}|${day}${o.site && o.site !== "main" ? `|${o.site}` : ""}`;
   return createHash("sha256").update(`${salt()}|${basis}`).digest("base64url").slice(0, 32);
 }
 
@@ -53,6 +55,37 @@ const LABELS: [RegExp, string][] = [
   [/^laundry\./, "Ran a laundry ticket"],
   [/^atelier\./, "Shopped a storefront"],
   [/^class\./, "Checked an exam pathway"],
+  // homes.aadambuilds.dev
+  [/^homes\.reached/, "Scrolled to"],
+  [/^homes\.turned/, "Turned the house"],
+  [/^homes\.changed/, "Changed the house"],
+  [/^homes\.sun/, "Moved the sun"],
+  [/^homes\.room/, "Looked in a room"],
+  [/^homes\.unlocked/, "Opened the sample tour"],
+  [/^homes\.send/, "Pressed Send your plan"],
+  [/^homes\.plan\.added/, "Added a picture"],
+  [/^homes\.plan\.stuck/, "Got stuck sending a plan"],
+  [/^homes\.plan\.sent/, "Sent a plan"],
+  // homes.aadambuilds.dev/library
+  [/^library\.arrived/, "Opened someone's version"],
+  [/^library\.idea/, "Looked at an idea"],
+  [/^library\.removed/, "Took an idea out"],
+  [/^library\.changed/, "Changed the room"],
+  [/^library\.view/, "Changed the view"],
+  [/^library\.compared/, "Compared versions"],
+  [/^library\.surprise/, "Pressed Surprise me"],
+  [/^library\.reset/, "Started again"],
+  [/^library\.shared/, "Shared their version"],
+  // scos.aadambuilds.dev
+  [/^scos\.film/, "Played a video"],
+  [/^scos\.role/, "Picked a role"],
+  [/^scos\.exercise\.started/, "Started an exercise"],
+  [/^scos\.exercise\.finished/, "Finished an exercise"],
+  [/^scos\.question/, "Opened a question"],
+  [/^scos\.persona/, "Pressed a demo person"],
+  [/^scos\.signin/, "Pressed sign in"],
+  [/^scos\.install/, "Pressed install"],
+  [/^scos\.contact/, "Pressed contact"],
 ];
 
 /** Plain words for a kit event name. */
@@ -81,9 +114,19 @@ export async function sessionStory(db: Db, sid: string) {
   return { s, pages, did, raw };
 }
 
-/** Why a session deserves an instant email, or null if it does not. */
+/** On a subdomain: the things worth hearing about at once. A sent plan has its own alert already. */
+const KEEN = /^(library\.shared|homes\.unlocked|scos\.(exercise\.finished|persona|contact))/;
+
+/** Why a session deserves an instant alert, or null if it does not. */
 export function notable(s: Session, story: { pages: string[]; did: string[]; raw: string[] }) {
   const why: string[] = [];
+  if (s.site !== "main") {
+    // Members come back to SCOS and stay for its work, so there only what they did counts.
+    if (s.site !== "scos" && s.returning) why.push("came back");
+    if (s.site !== "scos" && s.seconds >= 60) why.push(`stayed ${Math.round(s.seconds)}s`);
+    for (const l of new Set(story.raw.filter((d) => KEEN.test(d)).map(eventLabel))) why.push(l[0].toLowerCase() + l.slice(1));
+    return why.length ? why : null;
+  }
   if (s.returning) why.push("came back");
   if (s.seconds >= 60) why.push(`stayed ${Math.round(s.seconds)}s`);
   const cases = story.pages.filter((p) => p.startsWith("/work/"));
@@ -95,6 +138,7 @@ export function notable(s: Session, story: { pages: string[]; did: string[]; raw
 
 export function sessionRows(s: Session, story: { pages: string[]; did: string[] }): [string, string][] {
   return [
+    ["Site", s.site === "main" ? "" : SITES[s.site].host],
     ["Where", `${flagEmoji(s.country)} ${place(s)}`.trim()],
     ["Device", [s.device, s.browser, s.os].filter(Boolean).join(", ")],
     ["IP", s.ip ?? ""],
@@ -127,25 +171,23 @@ export interface TrackInput {
 export async function record(
   db: Db,
   t: TrackInput,
-  ctx: { ip?: string; ua: string; geo: { city?: string; country?: string; countryRegion?: string; latitude?: string; longitude?: string }; origin: string },
+  ctx: { ip?: string; ua: string; geo: { city?: string; country?: string; countryRegion?: string; latitude?: string; longitude?: string }; origin: string; site: Site },
 ) {
-  const vid = visitorId({ vid: t.vid, ip: ctx.ip, ua: ctx.ua });
+  const vid = visitorId({ vid: t.vid, ip: ctx.ip, ua: ctx.ua, site: ctx.site });
   const views = t.items.filter((i) => i.type === "view");
   const [existing] = await db.select().from(sessions).where(eq(sessions.id, t.sid)).limit(1);
+  if (existing && existing.site !== ctx.site) return { alerted: false }; // one site can't add to another's visits
   let created: Session | undefined;
 
   if (!existing) {
-    const [v] = await db
-      .insert(visitors)
-      .values({ id: vid })
-      .onConflictDoUpdate({ target: visitors.id, set: { lastSeen: sql`now()`, visits: sql`${visitors.visits} + 1` } })
-      .returning();
+    const [known] = await db.select({ id: visitors.id }).from(visitors).where(eq(visitors.id, vid)).limit(1);
     const ua = parseUa(ctx.ua);
     const rows = await db
       .insert(sessions)
       .values({
         id: t.sid,
         visitorId: vid,
+        site: ctx.site,
         country: ctx.geo.country ?? null,
         region: ctx.geo.countryRegion ?? null,
         city: ctx.geo.city ?? null,
@@ -158,20 +200,31 @@ export async function record(
         landing: views[0]?.path ?? null,
         pages: views.length,
         seconds: Math.max(0, Math.min(t.seconds ?? 0, 6 * 3600)),
-        returning: v.visits > 1,
+        returning: !!known,
       })
       .onConflictDoNothing()
       .returning();
     created = rows[0];
-  } else {
+    if (created)
+      await db
+        .insert(visitors)
+        .values({ id: vid })
+        .onConflictDoUpdate({ target: visitors.id, set: { lastSeen: sql`now()`, visits: sql`${visitors.visits} + 1` } });
+  }
+  // also when two first beacons raced and the other one made the visit
+  if (!created) {
     await db
       .update(sessions)
       .set({
         lastSeen: sql`now()`,
+        // the beacon sent on leaving can arrive before the first page view
+        landing: sql`coalesce(${sessions.landing}, ${views[0]?.path ?? null})`,
+        referrer: sql`coalesce(${sessions.referrer}, ${t.ref ? t.ref.slice(0, 300) : null})`,
+        utm: sql`coalesce(${sessions.utm}, ${t.utm && Object.keys(t.utm).length ? JSON.stringify(t.utm) : null}::jsonb)`,
         pages: sql`${sessions.pages} + ${views.length}`,
         seconds: sql`greatest(${sessions.seconds}, ${Math.max(0, Math.min(t.seconds ?? 0, 6 * 3600))})`,
       })
-      .where(eq(sessions.id, t.sid));
+      .where(and(eq(sessions.id, t.sid), eq(sessions.site, ctx.site)));
   }
 
   if (t.items.length) {
@@ -190,7 +243,7 @@ export async function record(
 
   // a quiet line for every new visit (capped per hour), kept so later updates can reply under it
   let lineId = existing?.tgMsgId ?? null;
-  if (created && ready && (await visitLinesLastHour()) < VISIT_CAP) {
+  if (created && ready && (await visitLinesLastHour(ctx.site)) < VISIT_CAP) {
     const r = await send(visitLine(created), { silent: true });
     if (r.ok) {
       lineId = r.messageId;
@@ -199,22 +252,33 @@ export async function record(
   }
 
   // a notable visit gets one update with sound, once per session
-  if (!ready) return { alerted: false };
   const story = await sessionStory(db, t.sid);
-  if (!story || story.s.alerted) return { alerted: false };
-  const why = notable(story.s, story);
-  if (!why) return { alerted: false };
-  const claimed = await db
-    .update(sessions)
-    .set({ alerted: true })
-    .where(and(eq(sessions.id, t.sid), eq(sessions.alerted, false)))
-    .returning({ id: sessions.id });
-  if (!claimed.length) return { alerted: false };
-  await send(
-    frame("notable", [`${flagEmoji(story.s.country)} <b>${esc(place(story.s))}</b>: this visit ${esc(why.join(", "))}.`, "", ...sessionRows(story.s, story).map(([k, v]) => line(k, v))]),
-    { replyTo: lineId, buttons: [[{ text: "Open the back office", url: `${ctx.origin}/office` }]] },
+  const why = story && !story.s.alerted ? notable(story.s, story) : null;
+  const claimed = why
+    ? await db
+        .update(sessions)
+        .set({ alerted: true })
+        .where(and(eq(sessions.id, t.sid), eq(sessions.alerted, false)))
+        .returning({ id: sessions.id })
+    : [];
+  const about = { site: ctx.site, tag: `visit:${t.sid}`, href: `/office/site?site=${ctx.site}` };
+  if (!story || !why || !claimed.length) {
+    if (created) await notify({ ...about, kind: "visit", title: `${flagEmoji(created.country)} New visit from ${place(created)}`.trim(), body: visitBody(created) });
+    return { alerted: false };
+  }
+  const telegram = ready && send(
+    frame("notable", [`${flagEmoji(story.s.country)} <b>${esc(place(story.s))}</b>: this visit ${esc(why.join(", "))}.`, "", ...sessionRows(story.s, story).map(([k, v]) => line(k, v))], undefined, ctx.site),
+    { replyTo: lineId, buttons: [[{ text: "Open the back office", url: ctx.site === "main" ? `${ctx.origin}/office` : `${ctx.origin}/office/site?site=${ctx.site}` }]] },
   );
+  // takes the place of this visit's first line, so one visit is one notification
+  await Promise.all([telegram, notify({ ...about, kind: "notable", title: `${flagEmoji(story.s.country)} ${place(story.s)}: ${why.join(", ")}`.trim(), body: visitBody(story.s) })]);
   return { alerted: true };
+}
+
+/** Where, from where and on what, for a notification. The IP address stays in the Office. */
+function visitBody(s: Session) {
+  const from = s.referrer ? s.referrer.replace(/^https?:\/\//, "").split("/")[0] : "";
+  return [`${SITES[s.site].host}${s.landing && s.landing !== "/" ? s.landing : ""}`, from && `from ${from}`, [s.device, s.browser].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
 }
 
 /** The one-glance line for a new visit. */
@@ -226,5 +290,5 @@ export function visitLine(s: Session) {
     line("From", from + (s.utm?.utm_source ? ` (${s.utm.utm_source}${s.utm.utm_campaign ? `, ${s.utm.utm_campaign}` : ""})` : "")),
     line("Landed on", s.landing ?? "/"),
     line("IP", s.ip),
-  ]);
+  ], undefined, s.site);
 }

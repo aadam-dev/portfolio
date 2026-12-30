@@ -19,6 +19,7 @@ create table if not exists visitors (
 create table if not exists sessions (
   id text primary key,
   visitor_id text not null,
+  site text not null default 'main',
   started_at timestamptz not null default now(),
   last_seen timestamptz not null default now(),
   seconds integer not null default 0,
@@ -41,6 +42,8 @@ create table if not exists sessions (
 );
 alter table sessions add column if not exists tg_msg_id bigint;
 alter table sessions add column if not exists ip text;
+alter table sessions add column if not exists site text not null default 'main';
+create index if not exists sessions_site_idx on sessions (site, started_at);
 create index if not exists sessions_started_idx on sessions (started_at);
 
 create table if not exists events (
@@ -136,6 +139,29 @@ create table if not exists home_links (
   updated_at timestamptz not null default now()
 );
 
+-- the Office's own notifications: the list, what has been read, and the devices that get them
+create table if not exists notices (
+  id serial primary key,
+  at timestamptz not null default now(),
+  kind text not null,
+  site text not null default 'main',
+  title text not null,
+  body text not null default '',
+  href text not null default '/office',
+  tag text unique,
+  read_at timestamptz
+);
+create index if not exists notices_unread_idx on notices (id) where read_at is null;
+
+create table if not exists push_devices (
+  id serial primary key,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  epoch text not null,
+  created_at timestamptz not null default now()
+);
+
 alter table visitors enable row level security;
 alter table sessions enable row level security;
 alter table events enable row level security;
@@ -146,14 +172,16 @@ alter table item_events enable row level security;
 alter table login_attempts enable row level security;
 alter table guest_posts enable row level security;
 alter table home_links enable row level security;
+alter table notices enable row level security;
+alter table push_devices enable row level security;
 
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'anon') then
-    revoke all on visitors, sessions, events, messages, settings, items, item_events, login_attempts, guest_posts, home_links from anon;
+    revoke all on visitors, sessions, events, messages, settings, items, item_events, login_attempts, guest_posts, home_links, notices, push_devices from anon;
   end if;
   if exists (select 1 from pg_roles where rolname = 'authenticated') then
-    revoke all on visitors, sessions, events, messages, settings, items, item_events, login_attempts, guest_posts, home_links from authenticated;
+    revoke all on visitors, sessions, events, messages, settings, items, item_events, login_attempts, guest_posts, home_links, notices, push_devices from authenticated;
   end if;
 end $$;
 `;

@@ -112,6 +112,14 @@ export function ThisBrowser() {
         On your other devices, open <code className="text-[var(--ink-2)]">aadambuilds.dev/?scout-ignore=1</code> once, or run{" "}
         <code className="text-[var(--ink-2)]">localStorage.setItem(&quot;scout-ignore&quot;,&quot;1&quot;)</code> in the console. The same key silences the Scout tracker.
       </p>
+      <p className="mt-4 text-[12.5px] leading-relaxed text-[var(--ink-3)]">Each subdomain keeps its own switch. Open these once on every device you use:</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {["homes.aadambuilds.dev", "scos.aadambuilds.dev"].map((h) => (
+          <a key={h} href={`https://${h}/?scout-ignore=1`} target="_blank" rel="noreferrer" className="btn btn-line !h-11 !px-4 !text-[13px]">
+            Stop counting me on {h.split(".")[0]}
+          </a>
+        ))}
+      </div>
     </>
   );
 }

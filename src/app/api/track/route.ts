@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { geolocation, ipAddress, waitUntil } from "@vercel/functions";
 import { isbot } from "isbot";
 import { db } from "@/db";
+import { cleanPath, siteOf } from "@/lib/office/sites";
 import { record, type TrackInput } from "@/lib/office/visits";
 
 export const runtime = "nodejs";
@@ -20,11 +21,23 @@ function limited(key: string) {
   return h.n > 120;
 }
 
+/** Another site's address without the page, which could be private. */
+function originOnly(ref: unknown) {
+  try {
+    return typeof ref === "string" ? new URL(ref).origin : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const ok = () => new NextResponse(null, { status: 204 });
 
-/** Visitor beacons. Stored only on Vercel deployments (or with TRACK_LOCAL=1 for testing). */
+/** Visitor beacons, from this site and its subdomains. Stored only on Vercel deployments (or with TRACK_LOCAL=1 for testing). */
 export async function POST(request: Request) {
   if (!process.env.VERCEL && process.env.TRACK_LOCAL !== "1") return ok();
+  const origin = new URL(request.url).origin;
+  const site = siteOf(request.headers.get("origin"), origin, !process.env.VERCEL);
+  if (!site) return ok();
   const store = await db();
   if (!store) return ok();
   const ua = request.headers.get("user-agent") ?? "";
@@ -40,12 +53,16 @@ export async function POST(request: Request) {
   }
   if (typeof body?.sid !== "string" || !/^[\w-]{8,64}$/.test(body.sid) || !Array.isArray(body.items)) return ok();
   if (body.vid && !/^[\w-]{8,64}$/.test(body.vid)) body.vid = undefined;
+  const sent = body.items.length;
   body.items = body.items
     .filter((i) => i && (i.type === "view" || i.type === "kit"))
-    .map((i) => ({ type: i.type, path: typeof i.path === "string" ? i.path : undefined, name: typeof i.name === "string" ? i.name : undefined, detail: typeof i.detail === "string" ? i.detail : undefined }));
+    .map((i) => ({ type: i.type, path: typeof i.path === "string" ? (cleanPath(site, i.path) ?? undefined) : undefined, name: typeof i.name === "string" ? i.name : undefined, detail: typeof i.detail === "string" ? i.detail : undefined }))
+    // a page that may not be stored takes its whole entry with it
+    .filter((i) => i.path || (site === "main" && i.type === "kit"));
+  if (sent && !body.items.length) return ok(); // nothing here may be stored, so no visit either
+  if (site !== "main") body.ref = originOnly(body.ref);
 
-  const origin = new URL(request.url).origin;
-  const work = record(store, body, { ip, ua, geo: geolocation(request), origin }).catch((e) => console.error("track failed", e));
+  const work = record(store, body, { ip, ua, geo: geolocation(request), origin, site }).catch((e) => console.error("track failed", e));
   // answer the beacon now; finish the write (and any alert email) in the background
   waitUntil(work);
   if (!process.env.VERCEL) await work;
